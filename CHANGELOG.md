@@ -15,6 +15,7 @@ Every shipped feature and fix, newest first. Ideas not built yet are in the Idea
 
 | Version | Date | Area | Change | Effort | Lines | Commit |
 |---|---|---|---|---|---|---|
+| 1.60 | Nov 28, 10:50 AM | Automation, Rules, Commish | The slate ranks teams by the CFP rankings once that week's are out, and by the AP poll before that. The Monday preview and the Tuesday build stay on AP; when the CFP rankings come out Tuesday night, the draft rebuilds itself with the CFP ranks before picks open (a draft with swaps is left alone, with a flag). Rules say so. Setup and one-time tools adds Check past slates: what the CFP ranks would have changed on each final week | M | 226 | `8fbfa1c` |
 | 1.59.4 | Nov 26, 8:46 AM | Awards, Picks | The gold Award Watch banner leaves the top of Picks once Award Watch locks (no more "Award Watch is locked. See everyone's picks."). It still shows while picks are open. The Awards tab is unchanged | S | 8 | `1b197ea` |
 | 1.59.3 | Nov 23, 7:25 AM | Automation | The ATS job keeps the first line and total it sees for each FBS game (kv `atsAuto.first`) beside the last one, and never changes it. Makes a real backtest of the Computer's market half possible next season (item 47) | S | 8 | `fdf2b0b` |
 | 1.59.2 | Nov 23, 7:25 AM | Login | Item 62: each wrong PIN counts in one database step, so guesses sent at the same moment all count, and only one sets the 15 minute pause. Changing your PIN signs out your other devices and keeps this one signed in | S | 29 | `fdf2b0b` |
