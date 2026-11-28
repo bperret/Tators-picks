@@ -117,6 +117,12 @@ try {
     check("one-time jobs live in Setup and one-time tools, not Automation", (await c.locator('[data-sec="auto"] [data-job="gamelog"], [data-sec="auto"] [data-job="lines"]').count()) === 0 && (await c.locator('[data-sec="tools"] [data-job="gamelog"], [data-sec="tools"] [data-job="lines"]').count()) === 2 && auto.length > 0 && tools.length > 0);
     check("Automation has no second Open picks or Pull scores button", (await c.locator('[data-sec="auto"] [data-job="open"], [data-sec="auto"] [data-job="scores"]').count()) === 0);
     check("set-once settings sit in Setup and one-time tools", (await c.locator('[data-sec="tools"] #liveChk, [data-sec="tools"] #ovTeam, [data-sec="tools"] #nameInput, [data-sec="tools"] #slateForm').count()) === 4);
+    {
+      await c.evaluate(() => { const d = document.querySelector('[data-sec="tools"]'); if (d) d.open = true; });
+      await c.click('[data-sec="tools"] [data-act="pollchk"]'); await c.waitForTimeout(400);
+      const pc = await c.textContent('[data-sec="tools"]');
+      check("Check past slates answers under the button", /No final weeks yet|Week \d+/.test(pc.slice(pc.indexOf("AP or CFP ranks"))), pc.slice(pc.indexOf("AP or CFP ranks"), pc.indexOf("AP or CFP ranks") + 400));
+    }
   check("Commish keeps the the Computer section but has no switch or Save inputs", (await c.locator('#v-commish [data-sec="robo"]').count()) === 1 && (await c.locator('#roboChk, [data-act="roboFill"]').count()) === 0);
   }
   await c.click(".mbadd summary");

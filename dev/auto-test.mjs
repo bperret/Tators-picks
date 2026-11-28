@@ -3,7 +3,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import { setTestDb, setKv, getKv, q } from "../lib/db.js";
 import { setFetcher, SITE, CORE, FITT, halfPoint, STANDINGS, parseStandings } from "../lib/espn.js";
-import { tick, runJob, autoView, chooseGames, dueJobs, liveDue, coolMinutes, testBackups, withJobLock } from "../lib/auto.js";
+import { tick, runJob, autoView, chooseGames, dueJobs, liveDue, coolMinutes, testBackups, withJobLock, cfpFresh, pollCheck } from "../lib/auto.js";
 import { getConfig, getWeek, putWeek, teamGamesView, survivorClosed, survivorRunOf, survivorCheck, RUNS_2026, confMap, confOf, closingLines, buildState } from "../lib/league.js";
 import seed from "../data/rankings-seed.js";
 import { setBackupFetcher, NCAA_BASE, ODDS_BASE, teamOf as backupTeam, expand } from "../lib/backup.js";
@@ -223,6 +223,45 @@ try {
   check("10 a.m. and Friday games left out", !w.pool.some((g) => ["113", "114"].includes(g.espnId)));
   check("The Computer has FPI lines", w.games.every((g) => typeof g.modelLine === "number" && g.modelSource === "ESPN FPI"));
   check("pool holds swap options", w.pool.length === 12, String(w.pool.length));
+  check("the Tuesday slate ranks by the AP poll before the CFP rankings are out", w.ranks === "ap" && /Ranks: AP poll of /.test(w.source), w.ranks + " " + w.source);
+
+  // ---- Tuesday night: the CFP rankings come out and rebuild the draft (Benton, Nov 28) ----
+  {
+    const sat7 = { y: 2026, m: 11, d: 7 };
+    check("CFP fresh: released this week counts", cfpFresh({ teams: [{}], date: "2026-11-04T01:00Z" }, sat7, "2026-11-04T03:00:00Z"));
+    check("CFP fresh: last week's list does not count", !cfpFresh({ teams: [{}], date: "2026-10-28T01:00Z" }, sat7, "2026-10-28T03:00:00Z"));
+    check("CFP fresh: an old list seen for the first time this week does not count", !cfpFresh({ teams: [{}], date: "2026-01-20T01:00Z" }, sat7, "2026-11-04T03:00:00Z"));
+    check("CFP fresh: with no first seen time, ESPN's date decides", cfpFresh({ teams: [{}], date: "2026-11-04T01:00Z" }, sat7, null) && !cfpFresh({ teams: [{}], stamp: "x" }, sat7, null));
+    const keepAuto = await getKv("auto", {}), keepR = await getKv("rankings", {});
+    // CFP ranks Rice 3rd, so Wake Forest at Rice becomes ranked against ranked and moves into the top 5.
+    const cfpPoll = (date) => ({ name: "College Football Playoff Rankings", shortName: "CFP Rankings", type: "cfp", date,
+      ranks: Object.values(teams).filter((t) => rankOf(+t.id) < 99 || +t.id === 35).map((t) => ({ current: +t.id === 35 ? 3 : +t.id, previous: 0, points: 0, recordSummary: "7-1", team: t })) });
+    polls.rankings.push(cfpPoll("2026-11-04T01:00Z"));
+    let r = await runJob("rankings", { now: CT("2026-11-03T21:00:00-06:00") });
+    let cw = await getWeek("2026-w11");
+    check("a CFP release rebuilds the AP draft with the CFP ranks", r.ran.rankings.ok && cw.ranks === "cfp" && /CFP rankings of /.test(cw.source) && cw.games.slice(0, 5).some((g) => g.espnId === "109") && cw.games.find((g) => g.espnId === "109").homeRank === 3, r.ran.rankings.msg + " | " + cw.games.map((g) => g.espnId).join(","));
+    check("the rebuild says which games came in and out", /Rebuilt the Week 11 draft with the CFP rankings/.test(r.ran.rankings.msg) && /In: Houston at Hawai'i\. Out: Kansas at Indiana\./.test(r.ran.rankings.msg), r.ran.rankings.msg);
+    const lg = await q("select * from log order by id desc limit 3").catch(() => []);
+    check("the public log names the CFP rebuild", lg.some((x) => /CFP/.test(JSON.stringify(x))), JSON.stringify(lg).slice(0, 300));
+    r = await runJob("rankings", { now: CT("2026-11-03T21:30:00-06:00") });
+    check("the same CFP list does not rebuild again", (await getWeek("2026-w11")).builtAt === cw.builtAt);
+    // Back to the AP draft with a swap; a newer CFP list then leaves it alone with a flag.
+    polls.rankings.pop();
+    await setKv("rankings", keepR);
+    await runJob("slate", { now: CT("2026-11-03T21:40:00-06:00"), force: true });
+    cw = await getWeek("2026-w11");
+    check("Rebuild from ESPN with no fresh CFP list goes back to AP", cw.ranks === "ap" && cw.games.map((g) => g.espnId).join(",") === order, cw.ranks + " " + cw.games.map((g) => g.espnId).join(","));
+    await putWeek({ ...cw, swaps: [{ out: "x", in: "y", at: "2026-11-03T22:00:00Z" }] });
+    polls.rankings.push(cfpPoll("2026-11-04T02:00Z"));
+    r = await runJob("rankings", { now: CT("2026-11-03T22:00:00-06:00") });
+    cw = await getWeek("2026-w11");
+    check("a draft with swaps is not rebuilt, and a flag says how to", cw.ranks === "ap" && (await getKv("auto", {})).flags.some((f) => f.key.startsWith("cfpswaps:")), r.ran.rankings.msg);
+    polls.rankings.pop();
+    await putWeek({ ...cw, swaps: [] });
+    await setKv("rankings", keepR); await setKv("auto", keepAuto);
+    await q("delete from log where action like '%CFP%' or action like 'Rebuilt%' or (action = 'Updated rankings' and detail like '%CFP%')").catch(() => {});
+  }
+
   const a1 = await getKv("auto", {});
   check("no-line game is flagged", a1.flags.some((f) => f.msg.includes("No line yet")));
   check("pick'em is flagged for review", a1.flags.some((f) => f.msg.includes("pick'em")));
@@ -442,6 +481,20 @@ try {
   check("week marked final when every game is final or void", wk.status === "final");
   const snap = await q("select week_id from snapshots");
   check("rankings snapshot saved with the final week", snap.some((r) => r.week_id === "2026-w11"));
+  {
+    // Poll check: rerun Week 11 with a CFP list that ranks Navy 3rd, so Notre Dame at Navy becomes ranked against ranked.
+    let pc = await pollCheck(CT("2026-11-08T12:00:00-06:00"));
+    const w11 = pc.rows.find((x) => x.id === "2026-w11");
+    check("poll check says when no CFP rankings came out that week", w11 && /No new CFP rankings/.test(w11.note || ""), JSON.stringify(pc.rows));
+    const sd = (await q("select data from snapshots where week_id = '2026-w11'"))[0].data;
+    const cfpTeams = sd.ap.teams.map((t) => ({ ...t })).concat([{ rank: 3, team: "Navy", teamId: "36" }]);
+    await q("update snapshots set data = $1::jsonb where week_id = '2026-w11'", [JSON.stringify({ ...sd, cfp: { asOf: "Nov 3, 2026", date: "2026-11-04T01:00Z", stamp: "2026-11-04T01:00Z", teams: cfpTeams } })]);
+    pc = await pollCheck(CT("2026-11-08T12:00:00-06:00"));
+    const r11 = pc.rows.find((x) => x.id === "2026-w11");
+    check("poll check reruns a final week with the CFP ranks and lists the change", r11 && r11.in && r11.in.join() === "Notre Dame at Navy" && r11.out.join() === "Kansas at Indiana" && r11.cfpAsOf === "Nov 3, 2026", JSON.stringify(r11));
+    check("poll check says when its AP rerun differs from the real slate", r11 && r11.apMatchesSlate === false, JSON.stringify(r11)); // Baylor at Texas Tech never reached the game log here
+    await q("update snapshots set data = $1::jsonb where week_id = '2026-w11'", [JSON.stringify(sd)]);
+  }
   const logs = (await q("select by, action from log")).map((l) => l.by + ": " + l.action);
   check("automation actions are in the public log", logs.includes("Automation: Built the slate from ESPN") && logs.includes("Automation: Marked week final") && logs.includes("Automation: Opened picks"));
 
