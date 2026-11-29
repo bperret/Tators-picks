@@ -638,6 +638,69 @@ try {
   check("Run 1's board names its champion outright", /wins Survivor Run 1 outright/.test(r2.tab1), r2.tab1);
   check("the run's first and last weeks are known for the GroupMe cards", r2.first13 === true && r2.first14 === false && r2.last12 === true && r2.last13 === false, JSON.stringify(r2));
   check("the Run 2 test ran without errors", !r2.err, r2.err);
+  // ---- A run won early (Benton, Nov 29): one picker left alive before the run's last week wins it then ----
+  const ee = await m.evaluate(() => {
+    const S = window.tpSurv, { state } = window.tpRecap;
+    const saved = { weeks: state.weeks, reveals: state.reveals, config: state.config, roster: state.roster, rankings: state.rankings, uid: state.uid, draft: state.draft, myPicks: state.myPicks, svRun: state.svRun, view: state.view };
+    const out = {};
+    try {
+      state.rankings = { ...(saved.rankings || {}), ats: { teams: [["Georgia", "SEC"], ["Alabama", "SEC"], ["Ohio State", "Big Ten"], ["Michigan", "Big Ten"], ["Notre Dame", "Independent"], ["Navy", "AAC"]].map(([team, conf]) => ({ team, conf })) } };
+      const runs = [{ n: 1, from: null, to: "2026-11-15T06:00:00Z", rule: "team" }, { n: 2, from: "2026-11-15T06:00:00Z", to: "2026-12-06T06:00:00Z", rule: "conf" }];
+      state.roster = ["x", "y", "z"];
+      const G = [{ id: "a", away: "Georgia", home: "Alabama", homeLine: 1.5, modelLine: 6.5, slot: 1 }, { id: "b", away: "Michigan", home: "Ohio State", homeLine: -1.5, modelLine: -4.5, slot: 2 }, { id: "c", away: "Navy", home: "Notre Dame", homeLine: -1.5, modelLine: 1.5, slot: 3 }];
+      const fin = { a: { away: 20, home: 10, final: true }, b: { away: 20, home: 10, final: true }, c: { away: 20, home: 10, final: true } };
+      const wk = (id, week, d, status) => ({ id, week, season: 2026, status, deadline: d, games: G, results: status === "final" ? fin : {} });
+      const P = (g, s) => ({ sel: {}, surv: { g, s } });
+      const set = (w14, w15, rv) => {
+        state.config = { ...saved.config, season: 2026, survivorStart: "2026-w13", currentWeek: w15 ? "2026-w15" : "2026-w14", survivorRuns: runs };
+        state.weeks = { "2026-w13": wk("2026-w13", 13, "2026-11-21T16:15:00Z", "final"), "2026-w14": wk("2026-w14", 14, "2026-11-28T16:15:00Z", w14) };
+        if (w15) state.weeks["2026-w15"] = wk("2026-w15", 15, "2026-12-05T00:00:00Z", w15);
+        state.reveals = rv;
+      };
+      // Run 2, Week 13: x covers with Georgia; y and z lose. x is the last one standing with two weeks left.
+      set("open", null, { "2026-w13": { players: { x: P("a", "away"), y: P("a", "home"), z: P("b", "home") } } });
+      const e = S.survEnd(S.survRuns()[1]);
+      out.end = e && e.wid + ":" + e.pid + ":" + e.week;
+      out.champ = S.survivorChampions(S.survRuns()[1]).join();
+      out.run14 = S.survRunOf("2026-w14"); out.raw14 = (S.survRunRaw("2026-w14") || {}).n; out.open14 = S.survivorOpen("2026-w14"); out.now = S.survRunNow().n;
+      out.bot14 = S.botSurv(state.weeks["2026-w14"]);
+      out.last13 = S.gmRunLast(state.weeks["2026-w13"]);
+      out.alive14 = S.gmAlive("2026-w14");
+      out.skull = (S.survWonMap().x || []).join();
+      state.uid = "x"; state.draft = { sel: {}, lock: null, tb: null, surv: null }; state.myPicks = { weeks: {} };
+      out.need14 = S.survNeeded("2026-w14");
+      location.hash = "#picks"; S.renderPicks(); out.survBox = !!document.querySelector("#survPanel, #survSel, #survBench");
+      location.hash = "#survivor"; state.svRun = undefined; S.renderSurvivor(); out.tab = document.querySelector("#v-survivor .svhead")?.textContent || "";
+      out.cols = document.querySelectorAll("#v-survivor .svtab thead th").length;
+      location.hash = "#standings"; S.renderStandings(); out.stand = document.querySelector("#v-standings .svmini")?.textContent || "";
+      out.recap = JSON.stringify(S.recapFacts("2026-w13"));
+      // Two left after Week 13; y loses in Week 14 with Conference Champion Week still to come: x wins in Week 14.
+      set("final", "open", { "2026-w13": { players: { x: P("a", "away"), y: P("b", "away"), z: P("b", "home") } }, "2026-w14": { players: { x: P("b", "away"), y: P("a", "home") } } });
+      const e2 = S.survEnd(S.survRuns()[1]); out.end2 = e2 && e2.wid + ":" + e2.pid; out.run15 = S.survRunOf("2026-w15");
+      // Both go out together in Week 14: resurrected, no early winner.
+      set("final", "open", { "2026-w13": { players: { x: P("a", "away"), y: P("b", "away"), z: P("b", "home") } }, "2026-w14": { players: { x: P("a", "home"), y: P("b", "home") } } });
+      out.end3 = S.survEnd(S.survRuns()[1]); out.run15b = (S.survRunOf("2026-w15") || {}).n;
+      // One left only in the run's last week: the normal end, not an early one.
+      set("final", "final", { "2026-w13": { players: { x: P("a", "away"), y: P("b", "away") } }, "2026-w14": { players: { x: P("b", "away"), y: P("c", "away") } }, "2026-w15": { players: { x: P("c", "away"), y: P("a", "home") } } });
+      out.end4 = S.survEnd(S.survRuns()[1]); out.champ4 = S.survivorChampions(S.survRuns()[1]).join();
+      // A week not yet final never ends a run.
+      set("locked", null, { "2026-w13": { players: { x: P("a", "away"), y: P("b", "away"), z: P("b", "home") } }, "2026-w14": { players: { x: P("b", "away"), y: P("a", "home") } } });
+      out.end5 = S.survEnd(S.survRuns()[1]);
+    } catch (err) { out.err = String(err && err.stack || err); }
+    Object.assign(state, saved); location.hash = "#picks";
+    return out;
+  });
+  check("one picker left alive before the run's last week wins the run that week", ee.end === "2026-w13:x:13" && ee.champ === "x" && ee.skull === "2", JSON.stringify(ee));
+  check("the rest of a run won early has no Survivor pick, for pickers or the Computer", ee.run14 === null && ee.raw14 === 2 && ee.open14 === false && ee.need14 === false && !ee.bot14 && ee.alive14 === null && ee.survBox === false && ee.now === 2, JSON.stringify(ee));
+  check("the Survivor tab crowns the early winner and says no pick until the next run", /wins Survivor Run 2 outright/.test(ee.tab) && /Last one standing after Week 13/.test(ee.tab) && /Survivor is done for 2026/.test(ee.tab), ee.tab);
+  check("the Survivor tab adds no column for the week after an early end", ee.cols === 3, String(ee.cols));
+  check("the Standings Survivor box names the early winner", /won the run in Week 13/.test(ee.stand), ee.stand);
+  check("the recap and the Final card call the early winner champion", /Survivor champion/.test(ee.recap) && ee.last13 === true, ee.recap.slice(0, 300));
+  check("an early win in a run's middle week ends it there", ee.end2 === "2026-w14:x" && ee.run15 === null, JSON.stringify(ee));
+  check("everyone out together still comes back, with no early winner", ee.end3 === null && ee.run15b === 2, JSON.stringify(ee));
+  check("one left only after the run's last week is a normal end", ee.end4 === null && ee.champ4 === "x", JSON.stringify(ee));
+  check("a week that is not final never ends a run early", ee.end5 === null, JSON.stringify(ee));
+  check("the early end test ran without errors", !ee.err, ee.err);
   await m.reload(); await m.waitForSelector("#app:not([hidden])");
   // Preview panel, drawn on the page with a made-up preview.
   await m.evaluate(() => { const { state, render } = window.tpRecap; state.preview = { week: 11, set: false, autoOpen: true, linesAt: new Date().toISOString(), games: Object.values(state.weeks)[0].games.slice(0, 5).map((g, i) => ({ ...g, slot: i + 1, awayRank: 3, homeRank: 99 })) }; location.hash = "#picks"; render(); });
@@ -922,7 +985,7 @@ function sampleStats(){if(sampleStats.D)return sampleStats.D;let seed=11;const r
     const wk = (id, week, status, deadline, results) => { state.weeks[id] = { id, season: 2026, week, status, deadline, games, results, scored: true }; };
     wk("2026-w20", 20, "final", past, all(homeWin));
     state.reveals["2026-w20"] = { excluded: [], players: {
-      a: { sel: all("home"), lock: "x1", tb: 30, surv: { g: "x1", s: "home", team: "Georgia" } }, b: { sel: all("home"), tb: 30 }, [me]: { sel: { ...all("home"), x4: "away" }, tb: 30, surv: { g: "x1", s: "away", team: "Florida" } }, c: { sel: { x1: "away" }, tb: 30 } } };
+      a: { sel: all("home"), lock: "x1", tb: 30, surv: { g: "x1", s: "home", team: "Georgia" } }, b: { sel: all("home"), tb: 30, surv: { g: "x1", s: "home", team: "Georgia" } }, [me]: { sel: { ...all("home"), x4: "away" }, tb: 30, surv: { g: "x1", s: "away", team: "Florida" } }, c: { sel: { x1: "away" }, tb: 30 } } };
     state.config = { ...state.config, season: 2026, currentWeek: "2026-w21", survivorStart: "2026-w20", survivorEnd: "2099-01-01T00:00:00Z" };
     wk("2026-w21", 21, "locked", past, { x1: homeWin, x2: awayWin });
     state.reveals["2026-w21"] = { excluded: [], players: { a: { sel: all("home"), lock: "x1", tb: 30 }, b: { sel: all("home"), tb: 30 }, [me]: { sel: all("away"), lock: "x3", tb: 30 }, c: { sel: all("home"), tb: 30 } } };

@@ -1068,6 +1068,7 @@ svg.trend .dot{fill:var(--flag);stroke:var(--ink);stroke-width:1}
         <li>Run 1: you cannot pick the same team twice. A void game keeps you alive. A missed survivor pick puts you out.</li>
         <li>If you join late and miss the first week of a run, you are out of that run. Resurrection does not bring you back.</li>
         <li>Survivor picks lock and reveal with your regular picks. The last picker alive wins the run. If more than one picker is still alive when a run ends, they share it.</li>
+        <li>A run can end early. When a week goes final with only one picker still alive, that picker wins the run that week. There is no Survivor pick for the rest of that run, and the next run starts on its planned week.</li>
         <li>If every remaining picker goes out in the same week, they are all resurrected and play one more week. The teams or conferences they used stay used. In a run's last week, they share the title instead.</li>
         <li>Everyone who shares a run's title is a Co-Champion. Each run won counts as a Survivor win on your Pickers page.</li>
         <li>The Survivor tab has a Run 1 and Run 2 switch. Each run shows every picker's pick each week, who is still alive, and which teams or conferences you have left.</li>
@@ -1112,7 +1113,7 @@ svg.trend .dot{fill:var(--flag);stroke:var(--ink);stroke-width:1}
       </ul>
       <h3 class="rh">Survivor in 2027</h3>
       <ul>
-        <li>Survivor stays against the spread and has 4 fixed runs. Everyone starts each run alive, and used teams reset. Everyone still alive when a run ends is a Co-Champion of that run.</li>
+        <li>Survivor stays against the spread and has 4 fixed runs. Everyone starts each run alive, and used teams reset. Everyone still alive when a run ends is a Co-Champion of that run. A run with one picker left before its last week ends early, and that picker wins it.</li>
       </ul></details>
       <details><summary class="rh">Stats</summary>
       <ul>
@@ -1722,13 +1723,31 @@ function survivorStart(){return state.config&&state.config.survivorStart}
    With no runs saved, one team run lasts to config.survivorEnd (the old setup, and the test server). Same rules as lib/league.js. */
 function survWeekTime(wid){const w=state.weeks[wid];const d=w&&(w.origDeadline||w.deadline);return d?Date.parse(d):NaN}
 function survRuns(){const c=state.config||{};const r=Array.isArray(c.survivorRuns)&&c.survivorRuns.length?c.survivorRuns:null;return r||[{n:1,from:null,to:c.survivorEnd||null,rule:"team"}]}
-function survRunOf(wid){const s=survivorStart();if(!s||!wid||wid<s)return null;const t=survWeekTime(wid);if(!Number.isFinite(t))return null;return survRuns().find(r=>(!r.from||t>=Date.parse(r.from))&&(!r.to||t<Date.parse(r.to)))||null}
+function survRunRaw(wid){const s=survivorStart();if(!s||!wid||wid<s)return null;const t=survWeekTime(wid);if(!Number.isFinite(t))return null;return survRuns().find(r=>(!r.from||t>=Date.parse(r.from))&&(!r.to||t<Date.parse(r.to)))||null}
+/* A run won early (Benton, Nov 29): when a week goes final with one picker left alive, that picker wins the run then. The run's
+   later weeks have no Survivor pick, so survRunOf returns null for them, and the next run starts on its planned week. */
+function survRunOf(wid){const r=survRunRaw(wid);if(!r)return null;const e=survEnd(r);return e&&wid>e.wid?null:r}
+function survWeeksRaw(run){return Object.keys(state.weeks).sort().filter(w=>{const r=survRunRaw(w);return r&&run&&r.n===run.n&&state.reveals[w]&&["locked","final"].includes(state.weeks[w].status)})}
+/* Walks the run's weeks in order, the same way as survivorRevived: a void keeps you alive, a loss or missed pick puts you out,
+   and if everyone left goes out together before the run's last week they all come back. The first final week (not the run's
+   last) that ends with one picker alive decides the run. The Computer never counts. Cached per data refresh. */
+let SURV_END=null;
+function survEnd(run){if(!run)return null;const k=state.weeks,rv=state.reveals,c=state.config;
+  if(!SURV_END||SURV_END.w!==k||SURV_END.r!==rv||SURV_END.c!==c)SURV_END={w:k,r:rv,c,m:{}};
+  if(run.n in SURV_END.m)return SURV_END.m[run.n];SURV_END.m[run.n]=null;
+  const wks=survWeeksRaw(run);let out=null;
+  if(wks.length){const first=wks[0];const alive=new Set(allPlayerIds(false).filter(p=>p!==BOT&&!removed().includes(p)&&(state.reveals[first].players||{})[p]));
+    for(const wid of wks){if(state.weeks[wid].status!=="final"||alive.size<2)break;const res=[...alive].map(p=>[p,survResult(p,wid)]);if(res.some(x=>x[1]==="pending"))break;
+      const gone=res.filter(x=>x[1]==="loss"||x[1]==="miss").map(x=>x[0]);const lastWk=survivorFinalWeek(wid);
+      if(gone.length===alive.size&&!lastWk)continue;gone.forEach(p=>alive.delete(p));
+      if(alive.size===1&&!lastWk){out={wid,week:state.weeks[wid].week,pid:[...alive][0]};break}}}
+  SURV_END.m[run.n]=out;return out}
 /* The run on screen: the current week's run, else the latest run that has started. */
 function survRunNow(){const r=survRunOf(currentWeekId());if(r)return r;const seen=Object.keys(state.weeks).map(survRunOf).filter(Boolean);return seen.length?seen.sort((a,b)=>b.n-a.n)[0]:survRuns()[0]}
 function survRunN(n){return survRuns().find(r=>r.n===n)||null}
 function survivorOpen(wid){return !!survRunOf(wid)}
-function survivorFinalWeek(wid){const r=survRunOf(wid);const t=survWeekTime(wid);return !!(r&&r.to&&t+7*864e5>=Date.parse(r.to))}
-function survivorWeeks(run=survRunNow()){return Object.keys(state.weeks).sort().filter(w=>{const r=survRunOf(w);return r&&run&&r.n===run.n&&state.reveals[w]&&["locked","final"].includes(state.weeks[w].status)})}
+function survivorFinalWeek(wid){const r=survRunRaw(wid);const t=survWeekTime(wid);return !!(r&&r.to&&t+7*864e5>=Date.parse(r.to))}
+function survivorWeeks(run=survRunNow()){const e=survEnd(run);return survWeeksRaw(run).filter(w=>!e||w<=e.wid)}
 /* Conference lock: conferences from the ATS list in rankings; Independents are one group; an unknown team is its own group. */
 function survConfMap(){const R=state.rankings||{};if(survConfMap._r===R)return survConfMap._m;const m={};((R.ats&&R.ats.teams)||[]).forEach(t=>{if(t&&t.team)m[canon(t.team)]=t.conf||""});survConfMap._r=R;survConfMap._m=m;return m}
 function survConf(team){const c=survConfMap()[canon(team)];return c?(/independ/i.test(c)?"Independents":c):"team:"+canon(team)}
@@ -2175,7 +2194,7 @@ function gmDayGap(a,b){const d=x=>{const s=new Date(x).toLocaleDateString("en-CA
 function gmActive(){return (state.logins||[]).filter(a=>!a.removed)}
 function gmAlive(wid){const run=survRunOf(wid);if(!run)return null;const sb=survivorBoard(run);return sb?sb.filter(r=>r.pid!==BOT&&r.alive):null}
 /* The last week of a Survivor run (runs live in config.survivorRuns since item 10). */
-function gmRunLast(w){return survivorFinalWeek(w.id)}
+function gmRunLast(w){const r=survRunOf(w.id);const e=r&&survEnd(r);return survivorFinalWeek(w.id)||!!(e&&e.wid===w.id)}
 function gmRunFirst(w){const run=survRunOf(w.id);return !!run&&!Object.keys(state.weeks).some(k=>k<w.id&&(survRunOf(k)||{}).n===run.n)}
 /* The Final card's Survivor row. One survivor wins outright; two or more share as co-champions (Nov 15: Matt O won Run 1 outright, the card said "sharing"). */
 function gmSurvLine(ids,last){const n=gmAnd(ids);
@@ -2968,7 +2987,8 @@ function recapFacts(wid){
   const srun=survRunOf(wid);const sb=srun?survivorBoard(srun):null;if(sb){const hum=sb.filter(r=>r.pid!==BOT);const gone=hum.filter(r=>r.out&&r.out.week===w.week&&!survLate(r.pid,srun));const alive=hum.filter(r=>r.alive).length;
     if(survivorRevived(srun)[wid])add("Resurrection",`Everyone went out in Week ${w.week}`,`So all ${alive} are back for one more week. The ref checked the rulebook twice.`,"odd");
     else if(gone.length)add("Survivor",`${gone.length} out in Week ${w.week}`,`${names(gone.map(r=>r.pid))} ${gone.length===1?"is":"are"} gone. ${alive} still alive.`,"bad");
-    else if(alive&&w.status==="final"&&survivorOpen(wid))add("Survivor",`Nobody out in Week ${w.week}`,`${alive} still alive.`,"good")}
+    else if(alive&&w.status==="final"&&survivorOpen(wid))add("Survivor",`Nobody out in Week ${w.week}`,`${alive} still alive.`,"good");
+    {const e=survEnd(srun);if(e&&e.wid===wid)add("Survivor champion",`${nm(e.pid)} wins Survivor${survRuns().length>1?" Run "+srun.n:""}`,`Last one standing after Week ${w.week}, so the run ends early. ${survNextNote(srun)}`,"good")}}
 
   /* Season movers */
   const prior=recapWeeks().filter(k=>k<wid);
@@ -2996,7 +3016,7 @@ function renderRecap(){
   h+=facts.length?`<div class="rcgrid">${facts.map(f=>`<div class="rccard ${f.tone}"><div class="rctag">${esc(f.tag)}</div><div class="rctitle">${esc(f.title)}</div><p>${esc(f.body)}</p></div>`).join("")}</div>`:'<p class="note">No picks to talk about this week.</p>';
   el.innerHTML=h;
 }
-window.tpSurv={survRuns,survRunOf,survRunNow,survivorBoard,survivorGrid,survivorChampions,survivorUsedRun,survConf,botSurv,realStats,careerPanel,renderSurvivor,renderPicks,gmAlive,gmRunFirst,gmRunLast}; /* for the browser test */
+window.tpSurv={survEnd,survivorOpen,survNeeded,survWonMap,renderStandings,recapFacts,survRunRaw,survRuns,survRunOf,survRunNow,survivorBoard,survivorGrid,survivorChampions,survivorUsedRun,survConf,botSurv,realStats,careerPanel,renderSurvivor,renderPicks,gmAlive,gmRunFirst,gmRunLast}; /* for the browser test */
 window.tpRecap={awRank,survTag,revealCard,gcExpired,gcSeenBy,refresh,awOpen,gmGameRows,weekFacts,gmDue,gmQueue,gmNext,renderGM,state,showSealed,sealFlip,nearMiss,beltOf,beltTag,hotOf,rankMoves,renderStandings,render,renderCommish,revealLive,recapFacts,renderRecap,currentWeekId,showReveal,seenKey,survivorBoard,survivorGrid,survivorRevived,survivorOpen,renderSurvivor,survNeeded,rivalOf,raceFacts,yourWeek,ironOf,ironSeasons,realStats,renderPicks,missingItems,curWeek,currentWeekId,weekPlayers,coverSide,margin,suRec}; /* for the browser test */
 document.addEventListener("change",e=>{if(e.target.id==="recapWeek"){state.recapWeek=e.target.value;renderRecap()}});
 
@@ -3373,7 +3393,7 @@ function renderStandings(){
   const sb=survivorBoard();
   if(sb&&sb.length){const hum=sb.filter(r=>r.pid!==BOT),alive=hum.filter(r=>r.alive);
     const outN=hum.length-alive.length;
-    h+=`<div class="panel surv svmini"><h2>\u{1F480} Survivor${survRuns().length>1?" · Run "+survRunNow().n:""}</h2><div class="svcount"><span class="svalive">\u{1F7E2} <b>${alive.length}</b> alive</span><span class="svdead">\u{1F480} <b>${outN}</b> out</span></div>${alive.length&&alive.length<=12?`<div class="svlist">${alive.map(r=>`<span class="svp">${chip(r.pid)}${esc(nm(r.pid))}</span>`).join("")}</div>`:""}${!alive.length&&hum.length?'<p class="note">Nobody is left standing.</p>':""}<p class="note"><a href="#survivor">See the full Survivor board →</a></p></div>`}
+    h+=`<div class="panel surv svmini"><h2>\u{1F480} Survivor${survRuns().length>1?" · Run "+survRunNow().n:""}</h2><div class="svcount"><span class="svalive">\u{1F7E2} <b>${alive.length}</b> alive</span><span class="svdead">\u{1F480} <b>${outN}</b> out</span></div>${alive.length&&alive.length<=12?`<div class="svlist">${alive.map(r=>`<span class="svp">${chip(r.pid)}${esc(nm(r.pid))}</span>`).join("")}</div>`:""}${!alive.length&&hum.length?'<p class="note">Nobody is left standing.</p>':""}${(()=>{const e=survEnd(survRunNow());return e?`<p class="note">\u{1F3C6} ${esc(nm(e.pid))} won the run in Week ${e.week}, the last one standing. ${esc(survNextNote(survRunNow()))}</p>`:""})()}<p class="note"><a href="#survivor">See the full Survivor board →</a></p></div>`}
   el.innerHTML=h;
 }
 
@@ -3403,6 +3423,9 @@ function survivorGrid(run=survRunNow()){
   rows.sort((a,b)=>(b.alive-a.alive)||((b.outWeek||0)-(a.outWeek||0))||b.wins-a.wins||nm(a.pid).localeCompare(nm(b.pid)));
   return {weeks,rows,lastOut,rev,run}}
 /* Survivor tab (item 10): a Run switcher at the top (state.svRun, in memory), one board at a time. Default: the run on now. */
+/* After a run is won early: when Survivor picks come back. */
+function survNextNote(run){const nx=survRuns().find(r=>r.n===run.n+1);const d=nx&&nx.from?new Date(Date.parse(nx.from)):null;
+  return `The run ended early, so there is no Survivor pick for the rest of Run ${run.n}. `+(d?`Run ${nx.n} starts the week of ${d.toLocaleDateString("en-US",{timeZone:TZ,month:"short",day:"numeric"})}, and everyone starts it alive.`:`Survivor is done for ${(state.config&&state.config.season)||"the season"}.`)}
 function survRunsStarted(){const now=survRunNow();return survRuns().filter(r=>r.n<=(now?now.n:1))}
 function renderSurvivor(){
   const el=$("#v-survivor");const runs=survRunsStarted();const run=survRunN(state.svRun)&&runs.some(r=>r.n===state.svRun)?survRunN(state.svRun):survRunNow();const G=survivorGrid(run);
@@ -3415,7 +3438,7 @@ function renderSurvivor(){
   if(conf)h+=`<p class="svrule">\u{1F525} <b>Conference lock:</b> when you pick a team, its whole conference is used up for the rest of this run. Pick Georgia and the SEC is gone. Notre Dame burns the Independents. If nothing legal is left on a slate, you get a free pick of any team.</p>`;
   if(!rows.length)h+='<p class="note">Pickers appear here after their first week locks.</p>';
   else if(!weeks.length)h+=`<p class="svwin">Everyone starts Run ${run.n} alive, even pickers who went out in an earlier run.</p>`;
-  else if(alive.length===1&&weeks.length)h+=settled?`<p class="svwin">🏆 ${esc(nm(alive[0].pid))} wins Survivor${runs.length>1?" Run "+run.n:""} outright!</p>`:`<p class="svwin">Only ${esc(nm(alive[0].pid))} is still alive.</p>`;
+  else if(alive.length===1&&weeks.length){const e=survEnd(run);h+=settled?`<p class="svwin">🏆 ${esc(nm(alive[0].pid))} wins Survivor${runs.length>1?" Run "+run.n:""} outright!${e?` Last one standing after Week ${e.week}.`:""}</p>${e?`<p class="note">${esc(survNextNote(run))}</p>`:""}`:`<p class="svwin">Only ${esc(nm(alive[0].pid))} is still alive.</p>`}
   else if(alive.length>1&&over)h+=`<p class="svwin">\u{1F3C6} ${alive.map(r=>esc(nm(r.pid))).join(" and ")} share Survivor${runs.length>1?" Run "+run.n:""}. All ${alive.length} made it through Week ${lastW.week}.</p>`;
   else if(!alive.length&&weeks.length){const lw=Math.max(...rows.map(r=>r.outWeek||0));const co=rows.filter(r=>r.outWeek===lw);
     h+=settled?`<p class="svwin">🏆 ${co.length>1?co.map(r=>esc(nm(r.pid))).join(" and ")+" share Survivor. They went out together in week "+lw+".":esc(nm(co[0].pid))+" wins Survivor, the last one out in week "+lw+"."}</p>`:`<p class="svwin">Everyone is out so far. Week ${lw} is not final yet.</p>`}
@@ -3777,7 +3800,7 @@ function renderPlayers(){
 function realStats(){const cfg=state.config||{};return {wids:countedWeeks(),week:k=>state.weeks[k],players:k=>weekPlayers(k),closing:state.closing||{},
   done:s=>s<cfg.season,survivor:s=>s===cfg.season?survRuns().map(r=>survivorChampions(r)).filter(l=>l.length):[],bowl:()=>[],cfp:()=>[],armynavy:()=>[],award:s=>((state.awards&&state.awards.champs)||{})[s]||[]}}
 /* Champions of one run: everyone alive after the run's last week, else the last ones out. Each run is its own career win (Benton, Nov 15). */
-function survivorChampions(run=survRunNow()){const G=survivorGrid(run);if(!G||!G.weeks.length)return [];const last=state.weeks[G.weeks[G.weeks.length-1]];if(last.status!=="final"||!survivorFinalWeek(last.id))return [];
+function survivorChampions(run=survRunNow()){const e=survEnd(run);if(e)return [e.pid];const G=survivorGrid(run);if(!G||!G.weeks.length)return [];const last=state.weeks[G.weeks[G.weeks.length-1]];if(last.status!=="final"||!survivorFinalWeek(last.id))return [];
   const rows=G.rows.filter(r=>r.pid!==BOT);const alive=rows.filter(r=>r.alive);if(alive.length)return alive.map(r=>r.pid);const lw=Math.max(...rows.map(r=>r.outWeek||0));return rows.filter(r=>r.outWeek===lw).map(r=>r.pid)}
 function statWinners(D,wid){const w=D.week(wid);if(!w||w.status!=="final")return [];const ps=D.players(wid);const rows=Object.entries(ps).map(([pid,p])=>({pid,...scoreWeek(w,p)}));if(!rows.length)return [];
   rows.sort((a,b)=>b.pts-a.pts||((a.tbMiss??1e9)-(b.tbMiss??1e9)));return rows.filter(r=>r.pts===rows[0].pts&&(r.tbMiss??1e9)===(rows[0].tbMiss??1e9)).map(r=>r.pid)}

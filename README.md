@@ -45,6 +45,8 @@ Any failed job becomes a flag in the Automation panel with the manual fallback. 
 
 Rules the automation keeps:
 
+* Slate ranks come from the AP poll until that week's CFP rankings are out, then from the CFP rankings. The Tuesday draft is built on AP; when the CFP rankings come out Tuesday night, the rankings job rebuilds the draft with them (not a draft with swaps). Check past slates in Setup and one-time tools reruns past weeks both ways.
+* A Survivor run ends early when a week goes final with one picker left alive. That picker wins the run, the rest of the run has no Survivor pick, and the next run starts on its planned week.
 * Scores entered by hand are never overwritten. Set a game back to ESPN to hand it back.
 * A postponed or canceled game waits for the commissioner to void it. A moved kickoff stays on the slate: the scores job takes ESPN's new time.
 * Moving a week back to draft stops the automatic open for that week. Reopening scoring stops the automatic final.
