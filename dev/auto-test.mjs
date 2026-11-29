@@ -51,14 +51,15 @@ const slateGames = [
   [115, 7, 8, "2026-11-07T15:00:00-06:00", null, false],      // no line yet: left out and flagged
 ];
 let live = {}; // eventId -> {state, completed, name, away, home}
+let evWeek = 11; const evNotes = {}; // Conference Champion Week test: ESPN's week number and game notes
 let failScoreboard = false;
 let blockStatus = null;
 function event([id, a, h, date, line, homeFav]) {
   const s = live[id] || { state: "pre", completed: false, name: "STATUS_SCHEDULED", away: 0, home: 0 };
   const comp = (tid, ha) => ({ homeAway: ha, team: teams[tid], curatedRank: { current: rankOf(tid) }, score: String(ha === "home" ? s.home : s.away) });
   const odds = line == null ? [] : [{ details: "x", spread: parseFloat(line) || 0, homeTeamOdds: { favorite: homeFav }, awayTeamOdds: { favorite: !homeFav }, pointSpread: { home: { close: { line } }, away: { close: { line: "x" } } } }];
-  return { id: String(id), date: new Date(date).toISOString().replace(":00.000Z", "Z"), shortName: "G" + id, week: { number: 11 },
-    competitions: [{ id: String(id), neutralSite: id === 101, competitors: [comp(h, "home"), comp(a, "away")], odds,
+  return { id: String(id), date: new Date(date).toISOString().replace(":00.000Z", "Z"), shortName: "G" + id, week: { number: evWeek },
+    competitions: [{ id: String(id), neutralSite: id === 101, competitors: [comp(h, "home"), comp(a, "away")], odds, ...(evNotes[id] ? { notes: [{ type: "event", headline: evNotes[id] }] } : {}),
       status: { clock: s.state === "in" ? (s.clock ?? 252) : 0, displayClock: s.state === "in" ? (s.dclock || "4:12") : "0:00", period: s.state === "in" ? (s.period || 3) : s.state === "post" ? 4 : 0,
         type: { name: s.name, state: s.state, completed: s.completed, shortDetail: s.state === "post" ? "Final" : s.state === "in" ? "4:12 - 3rd" : "Sat" } } }] };
 }
@@ -696,6 +697,57 @@ try {
   const got = await withJobLock(async () => 7, { waitMs: 600, stepMs: 200 });
   const left = await getKv("autolock", null);
   check("with no job running it saves and frees the lock", got.value === 7 && !left);
+
+  // ---- Conference Champion Week (item 1, Nov 29): every title game, Friday and Saturday, one lock before the first kickoff ----
+  {
+    const keepGames = slateGames.splice(0, slateGames.length);
+    const cfgKeep = await getConfig();
+    await setKv("config", { ...cfgKeep, autoPaused: false, confChampSats: { 2026: "20261212" } });
+    evWeek = 15;
+    const cc = [
+      [201, 13, 6, "2026-12-11T19:00:00-06:00", "-2.5", true, "Big 12 Championship"],   // #13 at #6
+      [202, 39, 20, "2026-12-11T19:00:00-06:00", "-15.5", true, "Pac-12 Championship"], // unranked at #20
+      [203, 37, 19, "2026-12-11T17:00:00-06:00", "-12.5", true, "CUSA Championship"],   // earliest kickoff, 5 p.m.
+      [204, 36, 35, "2026-12-11T18:00:00-06:00", "-3.5", true, "Sun Belt Championship"],
+      [205, 38, 40, "2026-12-11T20:00:00-06:00", null, false, "Mountain West Championship"], // no line yet: left out, flagged
+      [206, 14, 1, "2026-12-12T11:00:00-06:00", "-3", true, "ACC Championship"],        // #14 vs #1, whole line
+      [207, 31, 32, "2026-12-12T11:00:00-06:00", "-7", true, "MAC Championship"],
+      [208, 11, 3, "2026-12-12T15:00:00-06:00", "-7.5", true, "SEC Championship"],      // #11 vs #3
+      [209, 33, 34, "2026-12-12T19:00:00-06:00", "-7.5", true, "American Championship"],
+      [210, 7, 4, "2026-12-12T19:00:00-06:00", "-11.5", true, ""],                      // Big Ten: note missing, same conference fills it
+      [211, 2, 9, "2026-12-12T14:00:00-06:00", "-1.5", true, ""],                       // not a title game (different conferences): left out
+      [212, 16, 17, "2026-12-12T13:00:00-06:00", "-6.5", true, "Patriot League Championship"], // any "Championship" note counts
+    ];
+    for (const g of cc) { slateGames.push(g.slice(0, 6)); evNotes[g[0]] = g[6]; }
+    const R0 = await getKv("rankings", {});
+    await setKv("rankings", { ...R0, cfp: null, ats: { ...(R0.ats || {}), teams: [{ team: "UCLA", conf: "Big Ten" }, { team: "Indiana", conf: "Big Ten" }, { team: "Ohio State", conf: "Big Ten" }, { team: "Kentucky", conf: "SEC" }] } });
+    let r = await runJob("slate", { now: CT("2026-12-08T13:30:00-06:00") });
+    const ccw = await getWeek("2026-w15");
+    const ids = ccw ? ccw.games.map((g) => g.espnId) : [];
+    check("Conference Champion Week builds from the Friday and Saturday title games", r.ran.slate.ok && ccw && ccw.confChamp === true && ids.length === 10 && ids.includes("203") && ids.includes("210") && !ids.includes("211") && !ids.includes("205"), (r.ran.slate.msg || "") + " | " + ids.join(","));
+    check("Conference Champion Week locks 15 minutes before the first Friday kickoff and stays tied to its Saturday", ccw && ccw.deadline === new Date(CT("2026-12-11T16:45:00-06:00")).toISOString() && ccw.origDeadline === new Date(CT("2026-12-12T10:15:00-06:00")).toISOString() && /lock Fri 4:45 PM CT/.test(r.ran.slate.msg), ccw && ccw.deadline + " " + r.ran.slate.msg);
+    check("game 1 is the best matchup by rank, then the rest by ranks added", ccw && ids[0] === "210" && ids[1] === "208" && ids[2] === "206", ids.join(","));
+    check("title games keep the half point rule", ccw && ccw.games.find((g) => g.espnId === "206").homeLine === -3.5);
+    const fl = (await getKv("auto", {})).flags || [];
+    check("a title game with no line and a game with no title note raise flags", fl.some((f) => /No line yet for .*Hawai'i/.test(f.msg)) && fl.some((f) => /did not mark UCLA vs Indiana/.test(f.msg)), JSON.stringify(fl.map((f) => f.msg)));
+    // Lines refresh from both days.
+    slateGames.find((g) => g[0] === 203)[4] = "-13.5";
+    await setKv("config", { ...(await getConfig()), currentWeek: "2026-w15" });
+    r = await runJob("refresh", { now: CT("2026-12-09T10:00:00-06:00") });
+    check("Refresh lines reads the Friday board too", (await getWeek("2026-w15")).games.find((g) => g.espnId === "203").homeLine === -13.5, r.ran.refresh && r.ran.refresh.msg);
+    // Picks open Wednesday 6 p.m., as usual.
+    r = await runJob("open", { now: CT("2026-12-09T18:05:00-06:00") });
+    check("Conference Champion Week opens Wednesday like any week", r.ran.open.ok && (await getWeek("2026-w15")).status === "open", r.ran.open.msg);
+    // Friday night: the Friday games score from the Friday board.
+    live[203] = { state: "post", completed: true, name: "STATUS_FINAL", away: 10, home: 30 };
+    r = await runJob("scores", { now: CT("2026-12-11T21:30:00-06:00") });
+    const res = (await getWeek("2026-w15")).results || {};
+    check("Friday title games get their scores", res.e203 && res.e203.final && res.e203.home === 30, JSON.stringify(res.e203) + " " + (r.ran.scores && r.ran.scores.msg));
+    // Clean up.
+    await q("delete from weeks where id = '2026-w15'");
+    await setKv("config", cfgKeep); await setKv("rankings", R0);
+    slateGames.splice(0, slateGames.length, ...keepGames); evWeek = 11; delete live[203];
+  }
 
   // ---- choose rule with fewer than 10 games ----
   const few = chooseGames([{ away: {}, home: {}, homeLine: 3.5, r: 3 }], (g, s) => (s === "home" ? g.r : null));

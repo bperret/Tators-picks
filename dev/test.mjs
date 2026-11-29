@@ -824,7 +824,8 @@ function sampleStats(){if(sampleStats.D)return sampleStats.D;let seed=11;const r
   await m.selectOption("#payAW", "0"); await m.selectOption("#payAN", "0");
   check("the calculator stops at 13 weeks and 4 runs", (await m.getAttribute("#payWeeks", "max")) === "13" && (await m.getAttribute("#payRuns", "max")) === "4");
   const contests = await m.$eval("#contests", (e) => e.textContent);
-  check("the Rules page lists every planned contest", ["Conference Champion Week", "Army-Navy", "Bowl challenge", "CFP bracket", "Survivor in 2027"].every((x) => contests.includes(x)) && !contests.includes("Second Survivor run"));
+  check("Conference Champion Week moved out of Contests still to come and into the live rules (item 1)", !/<h3[^>]*>Conference Champion Week/.test(await m.$eval("#contests", (e) => e.innerHTML)) && /every FBS conference title game/.test(await m.$eval("#v-rules", (e) => e.textContent)));
+  check("the Rules page lists every planned contest", ["Army-Navy", "Bowl challenge", "CFP bracket", "Survivor in 2027"].every((x) => contests.includes(x)) && !contests.includes("Second Survivor run"));
   { const sv = await m.$eval("#v-rules", (e) => e.textContent);
     check("the live Survivor rules explain Run 2's conference lock in plain words", /Run 2 twist, the conference lock/.test(sv) && /whole conference/.test(sv) && /Notre Dame burns the Independents/.test(sv) && /free pick/.test(sv)); }
   await m.click('[data-paybuy="25"]'); pay = await payTxt();

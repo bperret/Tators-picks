@@ -1028,7 +1028,7 @@ svg.trend .dot{fill:var(--flag);stroke:var(--ink);stroke-width:1}
         <li>Pick a side in each game against the spread. A correct pick is 1 point. A wrong or missed pick is 0.</li>
         <li>Kick your field goal on one game you picked. If that pick is correct, the field goal is good and scores 3 points instead of 1. If not, it is no good and scores 0.</li>
         <li>Guess the total points in the tiebreaker game, slot 1. No guess counts as a guess of 0.</li>
-        <li>Most weeks, all picks lock Saturday at 10:15 a.m. Central, before the first kickoff. Conference Champion Week locks Friday; see Contests still to come. After the lock, the site refuses every save. The site checks its own clock, not your phone's.</li>
+        <li>Most weeks, all picks lock Saturday at 10:15 a.m. Central, before the first kickoff. Conference Champion Week locks Friday, just before the first title game; the countdown shows the time. After the lock, the site refuses every save. The site checks its own clock, not your phone's.</li>
         <li>Every save goes into your pick history with the time. After the lock, everyone can see everyone's picks and history.</li>
         <li>Nobody sees other picks until the lock.</li>
       </ul></details>
@@ -1040,6 +1040,8 @@ svg.trend .dot{fill:var(--flag);stroke:var(--ink);stroke-width:1}
         <li>Season: most total points, then most field goals made, then the smallest total of tiebreaker misses. A week you miss scores 0, with a tiebreaker guess of 0.</li>
         <li id="dropRule">Drop your worst week: your lowest scoring regular week comes off your season total, with its points, field goals made, and tiebreaker miss. It locks after the last regular week. Conference Champion Week never drops. A missed week scores 0, so it is usually the week that drops. If two weeks tie for lowest, the one with fewer field goals made drops, then the one with the larger tiebreaker miss. Weekly titles never change, and correct pick % still counts every game you picked. Until it locks, Standings can show it as if the season ended today.</li>
         <li>Conference Champion Week is the final week of the regular season. Its points count in the season standings like any other week. Its winner earns a Conference Champion win, tracked apart from weekly wins.</li>
+        <li>Its slate is every FBS conference title game, on Friday and Saturday (10 in 2026, Friday, December 4 and Saturday, December 5). Game 1 is the best matchup by rank, and it is the tiebreaker game.</li>
+        <li>One lock covers the whole week, 15 minutes before the first Friday kickoff. Your picks, field goal, tiebreaker, and any Survivor pick all lock then.</li>
         <li>Army-Navy, the Bowl challenge, and the CFP bracket are separate contests. Their points do not count in the season standings. See Contests still to come.</li>
       </ul></details>
       <details><summary class="rh">Logins</summary>
@@ -1084,11 +1086,6 @@ svg.trend .dot{fill:var(--flag);stroke:var(--ink);stroke-width:1}
       </ul></details>
       <details id="contests"><summary class="rh">Contests still to come</summary>
       <p class="note">This is the plan. It can change until each contest opens. 2026 has no prizes in any contest.</p>
-      <h3 class="rh">Conference Champion Week</h3>
-      <ul>
-        <li>All 10 conference title games make up the slate, 5 on Friday, December 4 and 5 on Saturday, December 5.</li>
-        <li>One lock covers the week, before the first Friday kickoff at about 6 p.m. Central. Your regular picks, field goal, tiebreaker, and Survivor pick all lock then.</li>
-      </ul>
       <h3 class="rh">Army-Navy</h3>
       <ul>
         <li>One game on Saturday, December 12. It stands alone and is straight up. The spread shows for information only.</li>
@@ -2148,6 +2145,15 @@ const GM_BEST={awr:["Mon 12:15 PM","Lock day. Post it with the recap at lunch, w
   last:["Sat 8:15 AM","Up with coffee, before kids' activities take over. Leaves 2 hours before the 10:15 lock."],
   lock:["Sat 10:20 AM","Pregame. Everyone is on the phone before the 11 AM kickoffs and wants to see the picks. Best attention of the week."],
   final:["Sun 12:15 PM","After church or brunch, around the NFL kickoff. The week is usually final late Saturday, so the card is ready."]};
+/* Conference Champion Week locks Friday before the first title game (item 1, Nov 29), so its Set your lineup,
+   Last call, and Locked cards move a day earlier. The card itself already reads the real lock time. */
+const GM_BEST_CC={fri:["Thu 12:15 PM","Lunch the day before the Friday title games. Catches the planners before the weekend; Friday's Last call catches the rest."],
+  last:["Fri 12:15 PM","Lunch on lock day. Leaves the afternoon before the lock just ahead of the first Friday kickoff."],
+  lock:["Fri, at the lock","Right as the Friday games kick off, when everyone wants to see the picks."]};
+const GM_DAY_CC={fri:4,last:5,lock:5};
+function gmCC(wid){const w=wid&&state.weeks&&state.weeks[wid];return !!(w&&w.confChamp)}
+function gmBest(x){return (gmCC(x.wid)&&GM_BEST_CC[x.kind])||GM_BEST[x.kind]}
+function gmDayOf(x){return gmCC(x.wid)&&GM_DAY_CC[x.kind]!=null?GM_DAY_CC[x.kind]:GM_DAY[x.kind]}
 function gmPosted(){return (state.groupme&&state.groupme.posted)||{}}
 function gmSkipped(){return (state.groupme&&state.groupme.skipped)||{}}
 function gmWid(n){return `${new Date(NOW()).getFullYear()}-w${String(n).padStart(2,"0")}`}
@@ -2181,7 +2187,7 @@ const PROTO_DOT=false;
    Wed: Picks live. Sat: Last call, then Locked once the lock passes. Sun: Final and recap. The optional Monday Preview never lights it. */
 const GM_DAY={live:3,fri:5,last:6,lock:6,final:0};
 function gmDue(now=NOW()){const d=new Date(now).toLocaleString("en-US",{timeZone:TZ,weekday:"short"});const dow=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].indexOf(d);
-  return gmQueue().some(x=>x.ready&&!x.at&&(GM_DAY[x.kind]===dow||/^aw/.test(x.kind)))}
+  return gmQueue().some(x=>x.ready&&!x.at&&(gmDayOf(x)===dow||/^aw/.test(x.kind)))}
 function gmNext(){const Q=gmQueue().filter(x=>!x.ahead);return Q.find(x=>x.ready&&!x.at)||Q.find(x=>!x.stale&&!x.at)||{ready:false}}
 /* Special contests coming up soon, for the Friday reminder (Benton, Nov 19: remind them of any contest outside the standard picks).
    Only real contests that are open and lock within 10 days. Add Army-Navy, Bowl Blitz, and the CFP bracket here once they are real. */
@@ -2400,14 +2406,14 @@ function renderGM(){const el=$("#v-groupme");if(!state.isOwner){el.innerHTML="";
   const Q=gmQueue(),nx=gmNext();
   const it=Q.find(x=>!x.ahead&&x.key===state.gmSel)||(nx.key?nx:null);
   const sb=x=>{if(!gcHas(x.key))return "";const S=gcSeenBy(x.key);return `<small class="gmseen">Seen in the app by ${S.n} of ${S.of}</small>`};
-  const st=x=>x.at?(x.sk?`<span class="st skip">Skipped</span>`:`<span class="st done">Posted ${esc(kick(x.at).replace(/ CT$/,""))}</span>${sb(x)}`):x.ready?`<span class="st ready">Ready</span>`:x.stale?`<span class="st skip">Skipped</span>`:`<span class="st later">${esc(GM_BEST[x.kind][0])}</span>`;
+  const st=x=>x.at?(x.sk?`<span class="st skip">Skipped</span>`:`<span class="st done">Posted ${esc(kick(x.at).replace(/ CT$/,""))}</span>${sb(x)}`):x.ready?`<span class="st ready">Ready</span>`:x.stale?`<span class="st skip">Skipped</span>`:`<span class="st later">${esc(gmBest(x)[0])}</span>`;
   const list=()=>`<ol class="gmq" aria-label="This week's posts">${Q.map(x=>x.ahead?`<li class="ahead"><div><span>Week ${x.wk} · ${esc(x.label)}</span>${st(x)}</div></li>`:`<li><button type="button" data-gmsel="${esc(x.key)}" aria-current="${!!it&&x.key===it.key}"><span>${x.wk?`Week ${x.wk} · `:""}${esc(x.label)}</span>${st(x)}</button></li>`).join("")}</ol>${Q.some(x=>x.ahead)?`<p class="gmnote">Later posts draw once picks open Wednesday at 6 PM, since games and lines can still change before then.</p>`:""}`;
   let h=`<div class="gmwrap"><h2 class="gmh">GroupMe posts</h2><p class="gmnote">Save or copy the card, post it in GroupMe, then tap Posted. Only you can see this tab.</p>`;
   if(!it){h+=`<div class="game gmdone"><b>All caught up.</b><span>The next post shows up here when it is due. Best times: Picks live Wed 8:30 PM, Last call Sat 8:15 AM, Locked Sat 10:20 AM, Final Sun 12:15 PM.</span></div>${list()}${gmTimes()}</div>`;el.innerHTML=h;return}
   const M=gmModel(it),sig=it.key+"|"+JSON.stringify(M),have=state.gmImg&&state.gmImg.sig===sig;state.gmText=gmText(M);
   h+=`<figure class="gmfig"><img id="gmCard" class="gmimg${have?"":" wait"}" data-sig="${esc(sig)}" alt="${esc(state.gmText)}" ${have?`src="${state.gmImg.url}"`:""}></figure>`;
   const can=it.ready||it.stale;
-  {const B=GM_BEST[it.kind];if(!it.at)h+=`<div class="gmbest"><span class="nic" aria-hidden="true">\u{1F552}</span><div><b>Best time to post: ${esc(B[0])}</b><span>${esc(B[1])}</span></div></div>`}
+  {const B=gmBest(it);if(!it.at)h+=`<div class="gmbest"><span class="nic" aria-hidden="true">\u{1F552}</span><div><b>Best time to post: ${esc(B[0])}</b><span>${esc(B[1])}</span></div></div>`}
   h+=`<div class="gmtools" role="group" aria-label="Get the card"><button type="button" class="btn gmsave" data-gm="share">Save or share image</button><button type="button" class="btn" data-gm="copyimg">Copy image</button><button type="button" class="btn" data-gm="copyurl">Copy URL</button></div>`;
   h+=`<div class="gmbar">${it.at?`<button type="button" class="btn" data-gm="undo" data-key="${esc(it.key)}">Undo ${it.sk?"skipped":"posted"}</button>`:`<button type="button" class="btn gmpost" data-gm="post" data-key="${esc(it.key)}" ${can?"":"disabled"}>Posted</button><button type="button" class="btn gmskip" data-gm="skip" data-key="${esc(it.key)}">Skipped</button>`}</div>`;
   if(it.at&&!it.sk&&gcHas(it.key)){const S=gcSeenBy(it.key);h+=`<p class="gmnote gmseenp">📣 In the app: seen by <b>${S.n} of ${S.of}</b> pickers so far. Each picker sees it once on their next visit.</p>`}
@@ -2443,7 +2449,8 @@ function render(){
   if(w){
     const rs=w.results||{};const nf=w.games.filter(g=>rs[g.id]&&(rs[g.id].final||rs[g.id].void)).length;
     const win=weekWinners(w.id);
-    const line={draft:`Week ${w.week} · Draft, only you can see it`,open:`Week ${w.week} · Picks Lock On ${kick(w.deadline)}`,locked:`Week ${w.week} · Locked · ${nf} of ${w.games.length} final`,final:`Week ${w.week} · Final${win.length?" · "+(win.length>1?"Winners: ":"Winner: ")+win.map(nm).join(", "):""}`}[w.status];
+    const wkN=w.confChamp?"Conference Champion Week":`Week ${w.week}`;
+    const line={draft:`${wkN} · Draft, only you can see it`,open:`${wkN} · Picks Lock On ${kick(w.deadline)}`,locked:`${wkN} · Locked · ${nf} of ${w.games.length} final`,final:`${wkN} · Final${win.length?" · "+(win.length>1?"Winners: ":"Winner: ")+win.map(nm).join(", "):""}`}[w.status];
     $("#weekLine").textContent=line||`Week ${w.week}`;
     const labels={draft:"Slate draft",open:"Picks open",locked:"Picks locked",final:"Final"};
     setB((labels[w.status]||w.status),{open:"open",final:"final",draft:"plain"}[w.status]);

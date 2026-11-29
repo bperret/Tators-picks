@@ -33,6 +33,7 @@ GitHub Actions (`.github/workflows/automation.yml`) calls `/api/cron` on a sched
 |---|---|---|
 | Mon 9 a.m. to the slate | Preview the coming slate with current lines, repulled every 6 hours. Takes no picks | Build preview, Refresh lines |
 | Tue 1 p.m. to Fri | Build the coming Saturday's slate from ESPN as a draft | Build from ESPN, or Load a slate |
+| Title weekend | Conference Champion Week: the slate is every FBS title game on the Friday and Saturday in `config.confChampSats`, best matchup first, locked 15 minutes before the first Friday kickoff | Build from ESPN, Rebuild from ESPN |
 | Wed 6 p.m. | Open picks, unless turned off or moved back to draft | Open picks |
 | After the lock | Pull scores on each run, mark the week final when every game is final or void | Pull scores now, Scores, Mark week final |
 | Every 6 hours | AP, CFP, and FPI from ESPN; the r/CFB poll from poll.redditcfb.com; FBS conference standings from ESPN for the Teams Confs view | Refresh rankings, Update rankings (accepts the r/CFB table copied from the site) |
