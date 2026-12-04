@@ -1119,7 +1119,7 @@ svg.trend .dot{fill:var(--flag);stroke:var(--ink);stroke-width:1}
         <li>Career wins count from Week 9 of 2026. A win shared with another picker also counts as a Co-Champion credit.</li>
         <li>Beat the close compares the line when picks opened to the last line saved before kickoff. If the line moved toward your side, you beat the close, even if your pick lost. Late picks count. Games where the line never moved do not count.</li>
         <li>The Computer appears in Beat the close with no rank. It has no career record.</li>
-        <li>Your weekly rival is the picker just above you in the season standings as the week starts. The leader's rival is the picker right behind. Rivals are for fun and count for nothing.</li>
+        <li>Rivals come in pairs. As the week starts, the season standings pair up from the top: 1st and 2nd are rivals, 3rd and 4th, and so on, so your rival has you as theirs. With an odd number of pickers, the last picker takes the one just above. Rivals are for fun and count for nothing.</li>
         <li>Iron Man (&#x1F9BE;): you picked every game before the lock, every week from your first week on. The tiebreaker and Survivor do not count. Conference Champion Week counts. Army-Navy, bowls, and the CFP bracket do not. A void game does not count against you. One missed game or week ends it for the season.</li>
         <li>A full season Iron Man starts in the season's first week and runs through Conference Champion Week. It stays on your Pickers page. If you start later, you can hold the status but not the full season.</li>
       </ul></details>
@@ -2222,7 +2222,7 @@ function gmFun(it,w){const strip=x=>String(x).replace(/\.$/,"");
   const leader=()=>{const R=seasonTally(false).rows.filter(r=>r.cpts>0);if(!R.length)return null;const top=R.filter(r=>r.cpts===R[0].cpts);
     if(top.length>1)return ["👀","Leader watch",`${top.slice(0,3).map(r=>strip(nm(r.pid))).join(" and ")} share the lead at ${R[0].cpts} pts.`];
     const nx=R[1];return ["👀","Leader watch",nx?`${strip(nm(R[0].pid))} leads with ${R[0].cpts} pts. ${strip(nm(nx.pid))} is ${R[0].cpts-nx.cpts} back.`:`${strip(nm(R[0].pid))} leads with ${R[0].cpts} pts.`]};
-  const robo=()=>{const R=seasonTally(true).rows;const b=R.find(r=>r.pid===BOT);const hum=R.filter(r=>r.pid!==BOT).length;if(!b||!hum)return null;const ahead=R.filter(r=>r.pid!==BOT&&r.cpts>b.cpts).length;
+  const robo=()=>{const R=seasonTally(true).rows;const b=R.find(r=>r.pid===BOT);const hum=R.filter(r=>r.pid!==BOT).length;if(!b||!hum)return null;const ahead=R.indexOf(b);
     return ["🤖","Computer watch",ahead===0?"The Computer is on top of the league. Nobody has passed it yet.":`${ahead} of ${hum} pickers are ahead of the Computer this season.`]};
   const pct=()=>{const R=seasonTally(false).rows;const W=R.reduce((a,r)=>a+r.w,0),L=R.reduce((a,r)=>a+r.l,0);if(W+L<20)return null;return ["📊","League fact",`The league is ${W}-${L} against the spread this season, ${Math.round(100*W/(W+L))}%.`]};
   const wolf=()=>{const R=state.reveals[w.id];const ps=Object.entries((R&&R.players)||{}).filter(([p])=>p!==BOT&&!removed().includes(p));if(ps.length<3)return null;
@@ -3046,16 +3046,23 @@ payUpdate();
 /* ---------- CFP bracket prototype (commissioner only) ---------- */
 /* The field rules are in CLAUDE.md. For now the highest ranked team in each conference counts as its champion. */
 const CFP_P4=["ACC","Big Ten","Big 12","SEC"],CFP_G6=["AAC","Conference USA","MAC","Mountain West","Pac-12","Sun Belt"];
-function cfpField(cfp,conf){
+/* Group of Six bid when no G6 team is in the CFP top 25 (Dec 4, 1.64): the committee still ranks teams privately until it
+   reaches one and names it (Dec 1, 2026: Boise State). Use config.cfpG6 (that name, default in lib/league.js) if it is a
+   G6 team, else the highest G6 team in the AP poll. It is seeded after every ranked team, so it takes the 12 seed. */
+function cfpField(cfp,conf,opt={}){
   const ranked=((cfp&&cfp.teams)||[]).map(t=>({team:canon(t.team),rank:Number(t.rank),record:t.record||"",conf:conf[canon(t.team)]||""})).filter(t=>t.rank).sort((a,b)=>a.rank-b.rank);
   const problems=[],auto=new Map();
   const noConf=ranked.filter(t=>!t.conf).map(t=>t.team);
   if(noConf.length)problems.push(`No conference on file for ${noConf.join(", ")}.`);
   CFP_P4.forEach(c=>{const t=ranked.find(x=>x.conf===c);if(t)auto.set(t.team,`${c} champion`);else problems.push(`No ${c} team is in the rankings, so its automatic bid is open.`)});
   const g6=ranked.find(x=>CFP_G6.includes(x.conf));
-  if(g6)auto.set(g6.team,`Group of Six, ${g6.conf}`);else problems.push("No Group of Six team is in the top 25, so that bid went to an at-large team.");
+  let g6x=null;
+  if(g6)auto.set(g6.team,`Group of Six, ${g6.conf}`);
+  else{const isG6=n=>CFP_G6.includes(conf[canon(n)]||"");const pick=opt.g6&&isG6(opt.g6)?canon(opt.g6):((((opt.ap||{}).teams)||[]).slice().sort((a,b)=>a.rank-b.rank).find(t=>isG6(t.team))||{}).team;
+    if(pick){const nm=canon(pick);g6x={team:nm,rank:99,record:"",conf:conf[nm]||"",unranked:true};auto.set(nm,`Group of Six, ${g6x.conf} (outside the CFP top 25)`);problems.push(`No Group of Six team is in the CFP top 25. ${nm} holds the bid ${opt.g6&&canon(opt.g6)===nm?"as the committee's highest ranked Group of Six team":"as the highest Group of Six team in the AP poll"}.`)}
+    else problems.push("No Group of Six team is in the CFP top 25 or the AP poll, so that bid went to an at-large team.")}
   const nd=ranked.find(x=>x.team==="Notre Dame"&&x.rank<=12);if(nd)auto.set(nd.team,"Notre Dame, top 12");
-  const inAuto=ranked.filter(t=>auto.has(t.team)),rest=ranked.filter(t=>!auto.has(t.team));
+  const inAuto=ranked.filter(t=>auto.has(t.team)).concat(g6x?[g6x]:[]),rest=ranked.filter(t=>!auto.has(t.team));
   const atLarge=rest.slice(0,Math.max(0,12-inAuto.length));
   const seeds=[...inAuto,...atLarge].sort((a,b)=>a.rank-b.rank).map((t,i)=>({...t,seed:i+1,how:auto.get(t.team)||"At-large"}));
   if(ranked.length&&seeds.length<12)problems.push(`Only ${seeds.length} teams could be seeded.`);
@@ -3099,11 +3106,11 @@ function renderBracket(force){const el=$("#v-playoffs"),ae=document.activeElemen
   ((R.cfp&&R.cfp.teams)||[]).forEach(t=>{const n=canon(t.team);info[n]={rank:t.rank,record:t.record||(info[n]||{}).record||""}});
   const head=`<div class="brktop"><h2>Playoff Bracket</h2><span class="brkproto">For fun · Not the real field</span></div>`;
   if(!R.cfp||!(R.cfp.teams||[]).length){el.innerHTML=`<div class="panel">${head}<p class="note">${state.isOwner?"No CFP rankings are saved yet. Tap Refresh rankings in Commish.":"The CFP rankings are not in yet. Check back soon."}</p></div>`;return}
-  const F0=cfpField(R.cfp,conf),B=brkLoad(F0.seeds.map(t=>t.team).join("|")),F=brkApplySwaps(F0,B,info);
+  const F0=cfpField(R.cfp,conf,{g6:state.config&&state.config.cfpG6,ap:R.ap}),B=brkLoad(F0.seeds.map(t=>t.team).join("|")),F=brkApplySwaps(F0,B,info);
   const scroll=$("#brkScroll"),left=scroll?scroll.scrollLeft:0;
   const made=BRK.filter(g=>B.picks[g.id]).length,nSwap=Object.keys(B.swaps).length;
   const rounds=BRKR.map((x,r)=>{const all=BRK.filter(g=>g.r===r),n=all.filter(g=>B.picks[g.id]).length;return `<button type="button" data-brkgo="${r}"${n===all.length?' class="done"':""}>${x.s}<span>${n} of ${all.length}</span></button>`}).join("");
-  const rows=F.seeds.map(t=>`<tr><td class="num">${t.seed}</td><td class="tmc">${tChip(t.team)}<span>${esc(t.team)}</span></td><td class="num">${t.rank||"NR"}</td><td class="num">${esc(t.record)}</td><td>${esc(t.how)}${t.seed<=4?' <span class="pill">Bye</span>':""}</td></tr>`).join("");
+  const rows=F.seeds.map(t=>`<tr><td class="num">${t.seed}</td><td class="tmc">${tChip(t.team)}<span>${esc(t.team)}</span></td><td class="num">${t.unranked||!t.rank?"NR":t.rank}</td><td class="num">${esc(t.record)}</td><td>${esc(t.how)}${t.seed<=4?' <span class="pill">Bye</span>':""}</td></tr>`).join("");
   const all=Object.keys(info).sort((a,b)=>a.localeCompare(b));
   const swapRows=F.seeds.map(t=>`<div class="brkswap">${`<b class="sd">${t.seed}</b>`}${tChip(t.team)}<select data-brkseed="${t.seed}" aria-label="Team for seed ${t.seed}">${all.map(n=>`<option${n===t.team?" selected":""}>${esc(n)}</option>`).join("")}</select></div>`).join("");
   const backBtn=nSwap?`<button type="button" class="btn sm" data-brkreset>Back to the current field</button>`:"";
@@ -3133,7 +3140,7 @@ document.addEventListener("click",e=>{if(state.view!=="playoffs"||!state.brk)ret
   if(e.target.closest("[data-brkchalk]")){const P={};BRK.forEach(g=>{P[g.id]=Math.min(brkSide(g.a,P),brkSide(g.b,P))});state.brk.picks=P;brkSave();renderBracket(true)}});
 document.addEventListener("change",e=>{const x=e.target.closest&&e.target.closest("[data-brkseed]");if(!x||!state.brk)return;
   const R=state.rankings||{},conf={};((R.ats&&R.ats.teams)||[]).forEach(t=>{conf[canon(t.team)]=t.conf||""});
-  state.brk.swaps=brkSwapTeams(cfpField(R.cfp,conf).seeds.map(t=>t.team),state.brk.swaps,Number(x.dataset.brkseed),x.value);brkSave();x.blur();renderBracket(true)});
+  state.brk.swaps=brkSwapTeams(cfpField(R.cfp,conf,{g6:state.config&&state.config.cfpG6,ap:R.ap}).seeds.map(t=>t.team),state.brk.swaps,Number(x.dataset.brkseed),x.value);brkSave();x.blur();renderBracket(true)});
 document.addEventListener("input",e=>{if(e.target.id==="brkTb"&&state.brk){state.brk.tb=e.target.value;brkSave()}});
 window.tpBracket={cfpField,brkPick,brkSwapTeams};
 
@@ -3143,7 +3150,11 @@ function seasonThrough(wids){return tallySeason(wids,k=>state.weeks[k],k=>weekPl
 /* The picker just above you in the standings as the week starts, so it holds all week. The leader gets the picker right behind. */
 /* Who gets a full name under each game (V6): your rival and the season leader from the weeks before this one. */
 function wcKeys(wid){const out={rival:null,leader:null};if(!state.weeks[wid]||!state.uid)return out;out.rival=rivalOf(state.uid,wid);const rows=seasonThrough(priorWeeks(wid));if(rows.length&&rows[0].pid!==state.uid)out.leader=rows[0].pid;return out}
-function rivalOf(pid,wid){if(!state.weeks[wid])return null;const rows=seasonThrough(priorWeeks(wid));if(!rows.length)return null;const i=rows.findIndex(r=>r.pid===pid);const x=i<0?rows[rows.length-1]:i===0?rows[1]:rows[i-1];return x&&x.pid!==pid?x.pid:null}
+/* Rivals are pairs (Dec 4, 1.64, Benton: "they are each other's rival"): the standings before the week, paired from the top,
+   1st with 2nd, 3rd with 4th, and so on. With an odd count, the last picker's rival is the one just above (the only one-way rival).
+   A picker not in the standings yet gets the last picker. */
+function rivalOf(pid,wid){if(!state.weeks[wid])return null;const rows=seasonThrough(priorWeeks(wid));if(!rows.length)return null;const i=rows.findIndex(r=>r.pid===pid);
+  const x=i<0?rows[rows.length-1]:rows[i%2===0?i+1:i-1]||rows[i-1];return x&&x.pid!==pid?x.pid:null}
 function h2hRec(a,b,wids){let W=0,L=0,T=0;for(const wid of wids){const P=weekPlayers(wid,true);if(!P[a]||!P[b])continue;const w=state.weeks[wid];const x=scoreWeek(w,P[a]).pts,y=scoreWeek(w,P[b]).pts;if(x>y)W++;else if(x<y)L++;else T++}return {W,L,T}}
 function raceFacts(wid){const w=state.weeks[wid],me=state.uid,rs=w.results||{};const out={need:"",rival:""};const riv=rivalOf(me,wid);const prior=priorWeeks(wid);const pl=(n,t)=>n+" "+t+(n===1?"":"s");
   if(!(pastDeadline(w)||w.status==="final")){if(riv){const rows=seasonThrough(prior);const a=rows.find(r=>r.pid===me),b=rows.find(r=>r.pid===riv);const gap=(b?b.pts:0)-(a?a.pts:0);const rec=h2hRec(me,riv,prior);
@@ -3393,7 +3404,7 @@ function renderStandings(){
   if(!active.length)h+='<p class="note">No picks in yet.</p>';
   else h+=`<div class="tablewrap"><table class="stk szt"><thead><tr><th>#</th><th class="pnh">Picker</th><th class="aw"><span class="sr">Marks</span></th><th class="num">${sortBtn("pts","Pts","Sort by points")}</th><th class="num">ATS</th><th class="num">${sortBtn("pct","Pct","Sort by correct pick %")}</th><th class="num" title="Field goals good and no good">FG</th><th class="num">TB</th></tr></thead><tbody>${seasonSort(active).map((r,i)=>`<tr class="${r.pid===state.uid?"me":""}${r.pid===BOT?" botrow":""}"><td class="num rkc">${r.rk}${showMv&&r.pid!==BOT?moveTag(mv[r.pid]):""}</td><td class="pn">${chip(r.pid)}${esc(nm(r.pid))}${dropTag(r)}<div class="yd" aria-hidden="true"><span style="width:${Math.round(r.pts/max*100)}%"></span></div></td><td class="aw">${marksH(r.pid)}</td><td class="num">${r.pts}</td><td class="num">${r.w}-${r.l}</td><td class="num">${pctText(r)}</td><td class="num">${r.lw}-${r.ll}</td><td class="num">${r.tb}</td></tr>`).join("")}${(state.isOwner?seasonSort(out):[]).map(r=>`<tr class="out"><td class="num rkc"></td><td class="pn">${chip(r.pid)}${esc(nm(r.pid))}${dropTag(r)}</td><td class="aw"></td><td class="num">${r.pts}</td><td class="num">${r.w}-${r.l}</td><td class="num">${pctText(r)}</td><td class="num">${r.lw}-${r.ll}</td><td class="num">${r.tb}</td></tr>`).join("")}</tbody></table></div>${byPct?'<p class="note"><b>Sorted by correct pick %.</b> The # column still shows the real standings, which go by points.</p>':""}${info("season",`Ranked by points, then field goals made, then smallest total tiebreaker miss. A week with no sheet scores 0 with a tiebreaker guess of 0. Drop worst week: each picker's lowest regular week comes off the season total once ${DROP_MIN} regular weeks are final, and Conference Champion Week never drops. Until then, If it ended today shows the projection. Pct is correct picks out of graded picks, tap Pts or Pct to sort. It does not affect the standings. FG shows field goals good and no good. TB is the season total of tiebreaker misses. The Computer 🤖 plays every week but takes no rank and wins nothing. If it finishes on top, the best picker wins.`)}`;
   {const keys=[];if(active.some(r=>ironTag(r.pid)))keys.push("\u{1F9BE} Iron Man: every pick in, every week.");if(active.some(r=>beltTag(r.pid)))keys.push(BELT+" The belt: last week's winner.");if(active.some(r=>hotTag(r.pid)))keys.push(`\u{1F525} Hot week: ${HOT_MIN} or more correct. \u{1F525}\u00d7N: a heater, N straight hot weeks.`);if(active.some(r=>survTag(r.pid)))keys.push("\u{1F480} Survivor champion this season. \u{1F480}\u00d7N: N runs won.");if(showMv&&Object.keys(mv).length)keys.push("\u25B2\u25BC Places moved since the latest week began.");if(keys.length)h+=`<p class="note keys">${keys.join(" ")}</p>`}
-  {const bot=active.find(r=>r.pid===BOT);const hum=active.filter(r=>r.pid!==BOT);if(bot&&hum.length&&countedWeeks(false).length){const ahead=hum.filter(r=>r.pts>bot.pts).length;h+=`<p class="botline">🤖 ${ahead} of ${hum.length} picker${hum.length===1?" is":"s are"} ahead of the Computer.</p>`}}
+  {const bot=active.find(r=>r.pid===BOT);const hum=active.filter(r=>r.pid!==BOT);if(bot&&hum.length&&countedWeeks(false).length){const ahead=active.indexOf(bot)-active.slice(0,active.indexOf(bot)).filter(r=>r.pid===BOT).length;h+=`<p class="botline">🤖 ${ahead} of ${hum.length} picker${hum.length===1?" is":"s are"} ahead of the Computer.</p>`}}
   {const S=hvcStats(seasonWeeks());if(S.hn&&S.bn)h+=`<p class="botline hvc">🤝 Humans vs the Computer: league ${S.hw}-${S.hl} (${hvcPct(S.hp)}), the Computer ${S.bw}-${S.bl} (${hvcPct(S.bp)}). ${hvcLead(S)}</p>`}
   h+="</div>";
   h+=titlesPanel()+beatBotPanel()+closePanel(realStats());
