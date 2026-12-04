@@ -50,7 +50,7 @@
 .brkfield th{color:var(--muted)}
 .brkfield .tmc span:last-child{margin-left:6px;font-weight:600}
 .brkfield .tmc>span{vertical-align:middle;display:inline-grid}
-.brkwarn{background:#fff3cd;color:#3a2a00;border-radius:6px;padding:8px;margin:8px 0}
+.brkwarn{background:#fff3cd;color:#3a2a00;border-radius:6px;padding:8px;margin:8px 0}.brkg6{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;margin:8px 0}.brkg6 select{margin-left:6px;max-width:100%}
 .brkswaps{display:flex;flex-direction:column;gap:4px;margin-top:6px}
 .brkswap{display:grid;grid-template-columns:22px 30px minmax(0,1fr);align-items:center;gap:6px}
 .brkswap .sd{font-family:var(--cond);font-weight:700;font-size:1.05rem;text-align:right;color:var(--muted)}
@@ -3046,27 +3046,41 @@ payUpdate();
 /* ---------- CFP bracket prototype (commissioner only) ---------- */
 /* The field rules are in CLAUDE.md. For now the highest ranked team in each conference counts as its champion. */
 const CFP_P4=["ACC","Big Ten","Big 12","SEC"],CFP_G6=["AAC","Conference USA","MAC","Mountain West","Pac-12","Sun Belt"];
-/* Group of Six bid when no G6 team is in the CFP top 25 (Dec 4, 1.64): the committee still ranks teams privately until it
-   reaches one and names it (Dec 1, 2026: Boise State). Use config.cfpG6 (that name, default in lib/league.js) if it is a
-   G6 team, else the highest G6 team in the AP poll. It is seeded after every ranked team, so it takes the 12 seed. */
+/* Conference names vary by source ("American Athletic", "AAC", "C-USA", "Mid-American"), so match loosely. */
+function cfpConfKey(c){const s=String(c||"").toLowerCase();
+  if(/\bsec\b|southeastern/.test(s))return "SEC";if(/big ten|big 10|\bb1g\b/.test(s))return "Big Ten";if(/big 12|big twelve/.test(s))return "Big 12";
+  if(/^acc$|atlantic coast|\bacc\b/.test(s))return "ACC";if(/american|\baac\b/.test(s))return "AAC";if(/conference usa|c-usa|\bcusa\b/.test(s))return "Conference USA";
+  if(/mid-american|\bmac\b/.test(s))return "MAC";if(/mountain west|\bmwc?\b/.test(s))return "Mountain West";if(/pac-?\s?12|pac-twelve/.test(s))return "Pac-12";if(/sun belt/.test(s))return "Sun Belt";return ""}
+/* Group of Six bid when no G6 team is in the CFP top 25 (Dec 4, 1.64 and 1.65). The committee keeps ranking privately until
+   it reaches one; the app estimates that team with no hand entry: the G6 team with the best average of its AP poll spot (ranked
+   1 to 25, then the others receiving votes in order from 26, else 50) and its SP+ rank (else 140), ties to SP+. A commissioner
+   pick for the season (config.cfpG6 {season, team}, set on the Playoffs tab) wins over the estimate. The team is seeded after
+   every ranked team, so it takes the 12 seed. The page says the method is an estimate. */
+function g6Estimate(conf,ap,sp){const apPos={};((ap&&ap.teams)||[]).forEach(t=>{apPos[canon(t.team)]=Number(t.rank)});
+  ((ap&&ap.others)||[]).slice().sort((a,b)=>(b.pts||b.points||0)-(a.pts||a.points||0)).forEach((t,i)=>{const n=canon(t.team);if(apPos[n]==null)apPos[n]=26+i});
+  const spPos={};((sp&&sp.teams)||[]).forEach(t=>{spPos[canon(t.team)]=Number(t.rank)});
+  return Object.keys(conf).filter(n=>CFP_G6.includes(cfpConfKey(conf[n]))).map(n=>{const a=apPos[n]??50,s=spPos[n]??140;return {team:n,ap:apPos[n]??null,sp:spPos[n]??null,score:(a+s)/2}})
+    .filter(x=>x.ap!=null||x.sp!=null).sort((x,y)=>x.score-y.score||(x.sp??140)-(y.sp??140)||x.team.localeCompare(y.team))}
 function cfpField(cfp,conf,opt={}){
-  const ranked=((cfp&&cfp.teams)||[]).map(t=>({team:canon(t.team),rank:Number(t.rank),record:t.record||"",conf:conf[canon(t.team)]||""})).filter(t=>t.rank).sort((a,b)=>a.rank-b.rank);
+  const ranked=((cfp&&cfp.teams)||[]).map(t=>({team:canon(t.team),rank:Number(t.rank),record:t.record||"",conf:cfpConfKey(conf[canon(t.team)]),raw:conf[canon(t.team)]||""})).filter(t=>t.rank).sort((a,b)=>a.rank-b.rank);
   const problems=[],auto=new Map();
-  const noConf=ranked.filter(t=>!t.conf).map(t=>t.team);
+  const noConf=ranked.filter(t=>!t.raw).map(t=>t.team);
   if(noConf.length)problems.push(`No conference on file for ${noConf.join(", ")}.`);
   CFP_P4.forEach(c=>{const t=ranked.find(x=>x.conf===c);if(t)auto.set(t.team,`${c} champion`);else problems.push(`No ${c} team is in the rankings, so its automatic bid is open.`)});
   const g6=ranked.find(x=>CFP_G6.includes(x.conf));
   let g6x=null;
   if(g6)auto.set(g6.team,`Group of Six, ${g6.conf}`);
-  else{const isG6=n=>CFP_G6.includes(conf[canon(n)]||"");const pick=opt.g6&&isG6(opt.g6)?canon(opt.g6):((((opt.ap||{}).teams)||[]).slice().sort((a,b)=>a.rank-b.rank).find(t=>isG6(t.team))||{}).team;
-    if(pick){const nm=canon(pick);g6x={team:nm,rank:99,record:"",conf:conf[nm]||"",unranked:true};auto.set(nm,`Group of Six, ${g6x.conf} (outside the CFP top 25)`);problems.push(`No Group of Six team is in the CFP top 25. ${nm} holds the bid ${opt.g6&&canon(opt.g6)===nm?"as the committee's highest ranked Group of Six team":"as the highest Group of Six team in the AP poll"}.`)}
-    else problems.push("No Group of Six team is in the CFP top 25 or the AP poll, so that bid went to an at-large team.")}
+  else{const isG6=n=>CFP_G6.includes(cfpConfKey(conf[canon(n)]));const est=g6Estimate(conf,opt.ap,opt.sp);const hand=opt.g6&&isG6(opt.g6)?canon(opt.g6):null;
+    const pick=hand||(est[0]&&est[0].team);
+    if(pick){const nm=canon(pick);g6x={team:nm,rank:99,record:"",conf:cfpConfKey(conf[nm]),unranked:true,est:!hand};auto.set(nm,`Group of Six, ${g6x.conf} (outside the CFP top 25)`);
+      problems.push(`No Group of Six team is in the CFP top 25. ${nm} holds the bid ${hand?"because you picked it":`as the app's estimate (best average of AP spot and SP+ rank${est[1]?`; next: ${est[1].team}`:""})`}.`)}
+    else problems.push("No Group of Six team is in the CFP top 25, and no AP or SP+ data names one, so that bid went to an at-large team.")}
   const nd=ranked.find(x=>x.team==="Notre Dame"&&x.rank<=12);if(nd)auto.set(nd.team,"Notre Dame, top 12");
   const inAuto=ranked.filter(t=>auto.has(t.team)).concat(g6x?[g6x]:[]),rest=ranked.filter(t=>!auto.has(t.team));
   const atLarge=rest.slice(0,Math.max(0,12-inAuto.length));
   const seeds=[...inAuto,...atLarge].sort((a,b)=>a.rank-b.rank).map((t,i)=>({...t,seed:i+1,how:auto.get(t.team)||"At-large"}));
   if(ranked.length&&seeds.length<12)problems.push(`Only ${seeds.length} teams could be seeded.`);
-  return {seeds,firstOut:rest[atLarge.length]||null,problems}}
+  return {seeds,firstOut:rest[atLarge.length]||null,problems,g6x}}
 /* a and b are seeds or the game whose winner comes in. The order matches the published bracket. */
 const BRK=[{id:"f1",r:0,a:9,b:8},{id:"f2",r:0,a:12,b:5},{id:"f3",r:0,a:10,b:7},{id:"f4",r:0,a:11,b:6},
   {id:"q1",r:1,a:"f1",b:1},{id:"q2",r:1,a:4,b:"f2"},{id:"q3",r:1,a:"f3",b:2},{id:"q4",r:1,a:3,b:"f4"},
@@ -3083,6 +3097,12 @@ function brkPick(picks,id,seed){const P={...picks};if(P[id]===seed)delete P[id];
 /* Swaps are for fun: seed to team, on this device only. Picking a team already in the field trades the two seeds. */
 function brkSwapTeams(real,swaps,seed,team){const cur=real.map((t,i)=>swaps[i+1]||t),at=cur.indexOf(team),old=cur[seed-1];
   if(at>=0)cur[at]=old;cur[seed-1]=team;const out={};cur.forEach((t,i)=>{if(t!==real[i])out[i+1]=t});return out}
+/* Commissioner pick for the Group of Six bid, this season only. Auto uses the estimate. */
+function cfpOpt(R){const c=state.config||{},g=c.cfpG6;const team=g&&typeof g==="object"?(String(g.season)===String(c.season)?g.team:""):"";return {g6:team,ap:R.ap,sp:R.power&&R.power.sp}}
+function g6PickH(conf,R){const est=g6Estimate(conf,R.ap,R.power&&R.power.sp).slice(0,8);if(!est.length)return "";const cur=cfpOpt(R).g6||"";
+  return `<div class="brkg6"><label class="note">Group of Six pick when none is in the top 25 <select id="g6Pick"><option value="">Auto (estimate${est[0]?": "+esc(est[0].team):""})</option>${est.map(x=>`<option value="${esc(x.team)}"${canon(cur)===x.team?" selected":""}>${esc(x.team)} (AP ${x.ap??"NR"}, SP+ ${x.sp??"–"})</option>`).join("")}${cur&&!est.some(x=>x.team===canon(cur))?`<option value="${esc(cur)}" selected>${esc(cur)}</option>`:""}</select></label><span class="note">Set it when the committee names its pick. It only counts this season.</span></div>`}
+document.addEventListener("change",async e=>{const x=e.target.closest&&e.target.closest("#g6Pick");if(!x)return;
+  const r=await api("/api/admin",{action:"config",cfpG6:x.value||"",logAction:"Set the Group of Six playoff pick",logDetail:x.value||"Auto"});if(r.ok){state.config={...state.config,cfpG6:x.value?{season:state.config.season,team:x.value}:null};renderBracket(true)}});
 function brkApplySwaps(F,B,info){return {...F,seeds:F.seeds.map(t=>{const x=B.swaps[t.seed];if(!x||x===t.team)return t;const i=info[x]||{};return {...t,team:x,rank:i.rank||null,record:i.record||"",how:"Your swap"}})}}
 function brkHolder(v){return typeof v==="number"?`${v}`:v[0]==="f"?(()=>{const g=BRK.find(x=>x.id===v);return `${g.a} v ${g.b} winner`})():v[0]==="q"?"Quarterfinal winner":"Semifinal winner"}
 function brkSlot(F,B,g,v){const seed=brkSide(v,B.picks);if(!seed)return `<div class="bt tbd">${esc(brkHolder(v))}</div>`;
@@ -3106,7 +3126,7 @@ function renderBracket(force){const el=$("#v-playoffs"),ae=document.activeElemen
   ((R.cfp&&R.cfp.teams)||[]).forEach(t=>{const n=canon(t.team);info[n]={rank:t.rank,record:t.record||(info[n]||{}).record||""}});
   const head=`<div class="brktop"><h2>Playoff Bracket</h2><span class="brkproto">For fun · Not the real field</span></div>`;
   if(!R.cfp||!(R.cfp.teams||[]).length){el.innerHTML=`<div class="panel">${head}<p class="note">${state.isOwner?"No CFP rankings are saved yet. Tap Refresh rankings in Commish.":"The CFP rankings are not in yet. Check back soon."}</p></div>`;return}
-  const F0=cfpField(R.cfp,conf,{g6:state.config&&state.config.cfpG6,ap:R.ap}),B=brkLoad(F0.seeds.map(t=>t.team).join("|")),F=brkApplySwaps(F0,B,info);
+  const F0=cfpField(R.cfp,conf,cfpOpt(R)),B=brkLoad(F0.seeds.map(t=>t.team).join("|")),F=brkApplySwaps(F0,B,info);
   const scroll=$("#brkScroll"),left=scroll?scroll.scrollLeft:0;
   const made=BRK.filter(g=>B.picks[g.id]).length,nSwap=Object.keys(B.swaps).length;
   const rounds=BRKR.map((x,r)=>{const all=BRK.filter(g=>g.r===r),n=all.filter(g=>B.picks[g.id]).length;return `<button type="button" data-brkgo="${r}"${n===all.length?' class="done"':""}>${x.s}<span>${n} of ${all.length}</span></button>`}).join("");
@@ -3117,7 +3137,9 @@ function renderBracket(force){const el=$("#v-playoffs"),ae=document.activeElemen
   el.innerHTML=`<div class="panel">${head}<p class="note"><b>Just for fun. Nothing here counts.</b> This shows the field if the season ended today, from the CFP rankings of ${esc(R.cfp.asOf||"this week")}. The real field is set Sun Dec 6. Tap the winner of each game, or swap in any team you like. Your bracket stays on this device, and nobody else sees it.</p>
     <p class="note" style="margin-top:6px">For now, the highest ranked team in each conference counts as its champion.</p>
     ${nSwap?`<p class="brkwarn">You swapped ${nSwap} seed${nSwap===1?"":"s"}, so this is your own field.</p>`:""}
-    ${state.isOwner?F0.problems.map(x=>`<p class="brkwarn">${esc(x)}</p>`).join(""):""}</div>
+    ${F0.g6x?`<p class="note">No Group of Six team is in the committee's top 25 this week. ${esc(F0.g6x.team)} holds that bid here${F0.g6x.est?" as the app's estimate: the Group of Six team with the best average of its AP poll spot and SP+ rank. The committee may pick a different team.":", the team the committee is expected to pick."}</p>`:""}
+    ${state.isOwner?F0.problems.map(x=>`<p class="brkwarn">${esc(x)}</p>`).join(""):""}
+    ${state.isOwner?g6PickH(conf,R):""}</div>
     <div class="brkrounds" aria-label="Rounds">${rounds}</div>${brkTrees(F,B)}
     <div class="panel" style="margin-top:12px"><div class="brkgo"><label>Title game total points<input id="brkTb" type="number" min="0" max="200" inputmode="numeric" value="${esc(B.tb)}"></label><div class="bar"><button type="button" class="btn sm" data-brkchalk>Fill with higher seeds</button><button type="button" class="btn sm" data-brkclear>Clear</button></div></div>
     <p class="note" style="margin-top:8px"><b id="brkMade">${made} of 11 picked.</b> Nothing here counts. The points show the plan for the real contest: rounds score 1, 2, 4, and 8, for a perfect 28. A pick on a team that is already out scores 0, and nobody re-picks.</p></div>
@@ -3140,7 +3162,7 @@ document.addEventListener("click",e=>{if(state.view!=="playoffs"||!state.brk)ret
   if(e.target.closest("[data-brkchalk]")){const P={};BRK.forEach(g=>{P[g.id]=Math.min(brkSide(g.a,P),brkSide(g.b,P))});state.brk.picks=P;brkSave();renderBracket(true)}});
 document.addEventListener("change",e=>{const x=e.target.closest&&e.target.closest("[data-brkseed]");if(!x||!state.brk)return;
   const R=state.rankings||{},conf={};((R.ats&&R.ats.teams)||[]).forEach(t=>{conf[canon(t.team)]=t.conf||""});
-  state.brk.swaps=brkSwapTeams(cfpField(R.cfp,conf,{g6:state.config&&state.config.cfpG6,ap:R.ap}).seeds.map(t=>t.team),state.brk.swaps,Number(x.dataset.brkseed),x.value);brkSave();x.blur();renderBracket(true)});
+  state.brk.swaps=brkSwapTeams(cfpField(R.cfp,conf,cfpOpt(R)).seeds.map(t=>t.team),state.brk.swaps,Number(x.dataset.brkseed),x.value);brkSave();x.blur();renderBracket(true)});
 document.addEventListener("input",e=>{if(e.target.id==="brkTb"&&state.brk){state.brk.tb=e.target.value;brkSave()}});
 window.tpBracket={cfpField,brkPick,brkSwapTeams};
 

@@ -348,6 +348,8 @@ async function act(res, me, b) {
         const cfg = await getConfig();
         if (typeof b.name === "string" && b.name.trim()) cfg.name = b.name.trim().slice(0, 40);
         if (b.teamOverrides && typeof b.teamOverrides === "object") cfg.teamOverrides = b.teamOverrides;
+        // Playoffs tab: the Group of Six team the committee names when none is in its top 25, this season only ("" = auto).
+        if (typeof b.cfpG6 === "string") cfg.cfpG6 = b.cfpG6.trim() ? { season: cfg.season, team: b.cfpG6.trim().slice(0, 40) } : null;
         await setKv("config", cfg);
         await addLog(BY, b.logAction || "Changed league settings", b.logDetail || "");
         return send(res, 200, { ok: true });
