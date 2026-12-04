@@ -1443,6 +1443,22 @@ function sampleStats(){if(sampleStats.D)return sampleStats.D;let seed=11;const r
   await c.evaluate(() => (location.hash = "#commish")); await c.waitForTimeout(250);
   await c.evaluate(() => { document.querySelectorAll('#v-commish details[data-sec]').forEach((d) => (d.open = true)); });
   check("the Engagement section lists pickers", /Engagement/.test(await c.textContent("#v-commish")) && /Last seen/.test(await c.textContent("#v-commish")));
+  {
+    const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Chicago" });
+    const bd = (cSt.engage[mid].byDay || {})[today];
+    check("engagement keeps daily counts by Central date", bd && bd.t >= 2 && bd.p && bd.p.rules >= 2 && !bd.p.admin, JSON.stringify(cSt.engage[mid].byDay));
+    const sec = '#v-commish details[data-sec="engage"]';
+    const head = await c.$$eval(sec + " table.engt thead th", (t) => t.map((x) => x.textContent));
+    check("Engagement has Weeks in, Days, and Tabs columns", head.join("|").startsWith("Picker|Weeks in|Days|Tabs|Last seen"), head.join("|"));
+    check("Engagement starts on 7 days, most active first", (await c.getAttribute(sec + ' [data-engwin="7"]', "aria-pressed")) === "true" && (await c.getAttribute(sec + ' [data-engsort="active"]', "aria-pressed")) === "true");
+    await c.click(sec + ' [data-engwin="all"]'); await c.waitForTimeout(150);
+    check("the window switch redraws in place and stays open", (await c.getAttribute(sec + ' [data-engwin="all"]', "aria-pressed")) === "true" && (await c.$eval(sec, (d) => d.open)) && /since Nov 3/.test(await c.textContent(sec)));
+    await c.click(sec + ' [data-engsort="weeks"]'); await c.waitForTimeout(150);
+    const wk = await c.$$eval(sec + " table.engt tbody tr", (rs) => rs.map((r) => r.children[1].textContent.trim()));
+    const num = (t) => (/^(\d+) of/.exec(t) || [0, 0])[1] * 1;
+    check("Weeks in sorts most weeks first, None last", wk.length > 1 && wk.every((t, i) => i === 0 || num(wk[i - 1]) >= num(t)) && (!wk.includes("None") || wk.slice(wk.indexOf("None")).every((t) => t === "None")), wk.join(","));
+    await c.click(sec + ' [data-engwin="7"]'); await c.click(sec + ' [data-engsort="active"]');
+  }
   const ob = cSt.engage[mid].onboard || {};
   check("the walk-on steps are recorded once each", ["welcome", "suit", "jersey", "rules", "sheet"].every((k) => ob[k]) && !ob.skip, JSON.stringify(ob));
   const fun = await c.textContent("#v-commish");

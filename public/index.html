@@ -604,7 +604,7 @@ details.cfd .cstw{margin-top:4px}
 .srow .rnum i,.srow .num i{font-style:normal;font-size:.7rem;margin-left:2px}
 .srow i.up{color:#4fc585}.srow i.dn{color:#ff7a70}
 .rrec2{margin-left:6px;font-size:.8rem;color:var(--board-dim);font-variant-numeric:tabular-nums}
-.seg.pmode{margin:4px 0 8px}.segb.sm{font-size:.85rem;padding:3px 10px}
+.seg.pmode{margin:4px 0 8px}.engctl{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:6px 0 4px}.engseg{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}.engsum{text-align:center}.engt tr.engidle td{opacity:.55}.segb.sm{font-size:.85rem;padding:3px 10px}
 .srow.shead{cursor:default;font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--board-dim)}
 .ssort{font:inherit;background:none;border:0;color:inherit;text-align:right;cursor:pointer;padding:4px 0;text-transform:uppercase;letter-spacing:inherit}
 .ssort[aria-pressed="true"]{color:var(--board-ink);text-decoration:underline;text-underline-offset:3px}
@@ -3921,14 +3921,47 @@ function unlockForm(w){const orig=w.origDeadline&&Date.parse(w.origDeadline)>NOW
   ${info("unlock",`Unlocking hides everyone's picks again and lets pickers change them until the new deadline. Pickers already saw the picks while the week was locked. Games that already kicked off can still be picked, so set the deadline before the first kickoff you care about.${w.origDeadline?" The original deadline was "+kick(w.origDeadline)+".":""}`)}`}
 /* Commissioner only. Pages report tabs in small batches, never on a poll. Sheet times come from saved picks. */
 const ENG_NAMES={scoreboard:"Scoreboard",picks:"Picks",standings:"Standings",recap:"Recap",survivor:"Survivor",players:"Pickers",rankings:"Teams",playoffs:"Playoffs",rules:"Rules",profile:"Profile"};
+/* Engagement (Dec 4, 1.63, Benton: see who uses the app on a regular basis, and how many weeks each picker turned in).
+   Window: Today, 7 days (default), 30 days, All time. Days active and tab opens read the daily counts the server keeps
+   since Dec 4 (engage.byDay, Central dates); All time reads the running totals since Nov 3. Sort: Most active (days, then
+   tabs, then last seen), Last seen, or Weeks in (sheets this season with a game picked, most first, Iron Man first on a
+   tie, then name; pickers with none at the bottom). Window and sort live in state, not saved. */
+const ENG_WIN=[["1","Today"],["7","7 days"],["30","30 days"],["all","All time"]];
+const ENG_SORT=[["active","Most active"],["last","Last seen"],["weeks","Weeks in"]];
+const ENG_SINCE="2026-12-04";
+function engDays(n){const out=[];const now=Date.now();for(let i=0;i<n;i++)out.push(new Date(now-i*864e5).toLocaleDateString("en-CA",{timeZone:TZ}));return new Set(out)}
+function engWin(e,win){if(win==="all")return {days:e.days||0,tabs:Object.values(e.pages||{}).reduce((a,b)=>a+b,0),pages:e.pages||{}};
+  const keep=engDays(+win),pages={};let days=0,tabs=0;
+  for(const [k,v] of Object.entries(e.byDay||{})){if(!keep.has(k))continue;days++;tabs+=v.t||0;for(const [pg,n] of Object.entries(v.p||{}))pages[pg]=(pages[pg]||0)+n}
+  return {days,tabs,pages}}
+/* Sheets turned in this season: revealed weeks where the picker saved at least one game. */
+function engWeeksIn(pid){const wks=seasonWeeks();let n=0;for(const k of wks){const p=((state.reveals[k]||{}).players||{})[pid];if(p&&Object.keys(p.sel||{}).length)n++}return {n,of:wks.length}}
 function engagePanel(){const E=state.engage;if(!E||!state.logins)return "";const cw=currentWeekId();const week=state.weeks[cw];const lastRecap=recapWeeks().slice(-1)[0];const short=iso=>new Date(iso).toLocaleString("en-US",{timeZone:TZ,weekday:"short",month:"numeric",day:"numeric",hour:"numeric",minute:"2-digit"});
-  const rows=state.logins.filter(p=>!p.removed&&p.setupDone).map(p=>({p,e:E[p.id]||{}})).sort((a,b)=>(b.e.last||"").localeCompare(a.e.last||""));
-  const total={};for(const {e} of rows)for(const [k,n] of Object.entries(e.pages||{}))total[k]=(total[k]||0)+n;
-  const count=e=>Object.values(e.pages||{}).reduce((a,b)=>a+b,0);
-  const body=rows.map(({p,e})=>{const sh=((state.sheetStatus||{})[cw]||{})[p.id];return `<tr><td>${esc(p.name||p.invited||"Picker")}</td><td>${e.last?esc(short(e.last)):"Not yet"}</td><td>${sh?esc(short(sh.at)):"No sheet"}</td><td>${lastRecap&&(e.recaps||{})[lastRecap]?"Read":"No"}</td><td class="num">${e.days||0}</td><td class="num">${count(e)}</td></tr>`}).join("");
-  const pages=Object.keys(ENG_NAMES).filter(k=>total[k]).map(k=>`${ENG_NAMES[k]} ${total[k]}`).join(" · ");
+  const win=state.engWin||"7",sort=state.engSort||"active",season=state.config&&state.config.season,D=realStats();
+  const rows=state.logins.filter(p=>!p.removed).map(p=>{const e=E[p.id]||{};const wk=engWeeksIn(p.id);return {p,e,w:engWin(e,win),wk,iron:wk.n>0&&!!ironOf(D,p.id,season)}});
+  const nm=r=>(r.p.name||r.p.invited||"Picker");
+  const byLast=(a,b)=>(b.e.last||"").localeCompare(a.e.last||"");
+  rows.sort(sort==="last"?byLast:sort==="weeks"?(a,b)=>b.wk.n-a.wk.n||(b.iron-a.iron)||nm(a).localeCompare(nm(b)):(a,b)=>b.w.days-a.w.days||b.w.tabs-a.w.tabs||byLast(a,b));
+  const total={};for(const r of rows)for(const [k,n] of Object.entries(r.w.pages))total[k]=(total[k]||0)+n;
+  const winName=(ENG_WIN.find(x=>x[0]===win)||ENG_WIN[1])[1];
+  const active=rows.filter(r=>r.w.days>0).length;
+  const body=rows.map(r=>{const {p,e,w,wk}=r;const sh=((state.sheetStatus||{})[cw]||{})[p.id];
+    const wkH=wk.n?`${wk.n} of ${wk.of}${r.iron?' <span title="Iron Man: every pick in, every week" aria-label="Iron Man">\u{1F9BE}</span>':""}`:'<span class="note">None</span>';
+    return `<tr${w.days?"":' class="engidle"'}><td>${esc(nm(r))}</td><td class="num">${wkH}</td><td class="num">${w.days}</td><td class="num">${w.tabs}</td><td>${e.last?esc(short(e.last)):"Not yet"}</td><td>${sh?esc(short(sh.at)):"No sheet"}</td><td>${lastRecap&&(e.recaps||{})[lastRecap]?"Read":"No"}</td></tr>`}).join("");
+  const pages=Object.keys(ENG_NAMES).filter(k=>total[k]).sort((a,b)=>total[b]-total[a]).map(k=>`${ENG_NAMES[k]} ${total[k]}`).join(" · ");
+  const seg=(list,cur,attr,label)=>`<div class="seg engseg" role="group" aria-label="${label}">${list.map(([k,t])=>`<button type="button" class="segb sm" data-${attr}="${k}" aria-pressed="${k===cur}">${t}</button>`).join("")}</div>`;
+  const sinceNote=win!=="all"&&win!=="1"&&Date.now()-Date.parse(ENG_SINCE+"T06:00:00Z")<(+win)*864e5?` Daily counts start ${new Date(ENG_SINCE+"T12:00:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric"})}, so this window is short until then. All time goes back to Nov 3.`:"";
   const onbH=onboardFunnel(E);
-  return `${secTag("engage",false)}${secHead("Engagement","who is checking in")}<p class="note">Counts start Nov 3, 2026. Only you see this. Last seen and tab counts can lag by a few minutes.</p><div class="tablewrap"><table><thead><tr><th>Picker</th><th>Last seen</th><th>${week?"Week "+week.week+" sheet":"Sheet"}</th><th>${lastRecap?"Week "+state.weeks[lastRecap].week+" Recap":"Recap"}</th><th class="num">Days</th><th class="num">Tabs</th></tr></thead><tbody>${body}</tbody></table></div><p class="note">By tab: ${pages||"nothing yet"}.</p>${onbH}</details>`}
+  return `${secTag("engage",false)}${secHead("Engagement","who is checking in")}
+    <div class="engctl">${seg(ENG_WIN,win,"engwin","Time window")}${seg(ENG_SORT,sort,"engsort","Sort")}</div>
+    <p class="note engsum"><b>${active} of ${rows.length}</b> pickers opened the app ${win==="1"?"today":win==="all"?"since Nov 3":"in the last "+winName}.${sinceNote}</p>
+    <div class="tablewrap"><table class="engt"><thead><tr><th>Picker</th><th class="num">Weeks in</th><th class="num">Days</th><th class="num">Tabs</th><th>Last seen</th><th>${week?"Week "+week.week+" sheet":"Sheet"}</th><th>${lastRecap?"Week "+state.weeks[lastRecap].week+" Recap":"Recap"}</th></tr></thead><tbody>${body}</tbody></table></div>
+    <p class="note">By tab, ${esc(winName.toLowerCase())}: ${pages||"nothing yet"}.</p>
+    ${info("engage",`Only you see this. <b>Days</b> is days the picker opened the app in the window; <b>Tabs</b> is tab opens in the window. <b>Weeks in</b> counts this season's locked and final weeks with a sheet that has at least one game picked; \u{1F9BE} marks Iron Man (every pick in, every week since the picker's first sheet), so a late joiner can be Iron Man with fewer weeks. Pickers who were not in the app in the window are grayed. Counts can lag by a few minutes.`)}
+    ${onbH}</details>`}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-engwin],[data-engsort]");if(!b)return;
+  if(b.dataset.engwin)state.engWin=b.dataset.engwin;if(b.dataset.engsort)state.engSort=b.dataset.engsort;
+  const old=document.querySelector('details[data-sec="engage"]');if(!old)return;const t=document.createElement("div");t.innerHTML=engagePanel();const nw=t.firstElementChild;if(nw){nw.open=true;old.replaceWith(nw)}});
 /* First login walk-on: where new pickers stop. Steps: welcome, suit (Let's go), jersey (saved), rules or skip, sheet (first save). */
 function onboardFunnel(E){const L=(state.logins||[]).filter(p=>!p.removed&&!p.isCommish);const inn=new Set(state.pickedIn||[]);
   const rows=L.map(p=>({p,o:(E[p.id]||{}).onboard||{}})).filter(x=>Object.keys(x.o).length);
