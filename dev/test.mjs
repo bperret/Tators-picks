@@ -452,6 +452,15 @@ try {
   const st = await m.textContent("#v-standings");
   check("standings show the week", st.includes("Week 10") && st.includes("Mike T."));
   check("The Computer plays", st.includes("The Computer"));
+  { const f = await m.evaluate(() => { const o = {}; document.querySelectorAll("#v-standings details.fold").forEach(d => o[d.dataset.fold] = d.open); return o; });
+    check("Standings sections fold: season open, the rest closed", f.season === true && f.week === false && Object.entries(f).every(([k, v]) => k === "season" || !v), JSON.stringify(f));
+    await m.click('#v-standings details.fold[data-fold="week"] > summary'); await m.evaluate(() => (location.hash = "#rules")); await m.waitForTimeout(200); await m.evaluate(() => (location.hash = "#standings")); await m.waitForTimeout(300);
+    check("an opened fold stays open after a redraw", await m.evaluate(() => document.querySelector('#v-standings details.fold[data-fold="week"]').open));
+    await m.evaluate(() => (location.hash = "#players")); await m.waitForTimeout(300);
+    const pf = await m.evaluate(() => [...document.querySelectorAll("#v-players details.fold")].map(d => d.dataset.fold + ":" + d.open));
+    check("Pickers: card open, Rank by week next and closed, the rest closed", pf[0] === "profile:true" && pf[1] === "trend:false" && pf.slice(1).every(x => x.endsWith(":false")), pf.join(","));
+    check("Profile tab reads Settings", (await m.textContent('nav.tabs a[data-v="profile"]')).trim() === "Settings");
+    await m.evaluate(() => (location.hash = "#standings")); await m.waitForTimeout(200); }
   { const hv = m.locator("#v-standings .hvc"); if (await hv.count()) { await hv.scrollIntoViewIfNeeded(); await hv.locator("xpath=..").screenshot({ path: "dev/test-hvc.png" }); } }
   check("Standings show Humans vs the Computer as win rates", /Humans vs the Computer: league \d+-\d+ \(\d+\.\d%\), the Computer \d+-\d+ \(\d+\.\d%\)/.test(st), (st.match(/Humans vs[^.]*\./) || [""])[0]);
   // The belt, hot hand, rank arrows, near miss, and the week dropdown (items 51, 56, 53, 52, 40), drawn on the page with three made-up weeks.
