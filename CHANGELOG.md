@@ -15,6 +15,7 @@ Every shipped feature and fix, newest first. Ideas not built yet are in the Idea
 
 | Version | Date | Area | Change | Effort | Lines | Commit |
 |---|---|---|---|---|---|---|
+| 1.66 | Dec 5, 2026 | Standings, Pickers, Settings | Every Standings and Pickers section folds. Season table and picker card open; the rest closed. Rank by week moved under the picker card. Profile tab renamed Settings. | Small | 51 | `136b9f5` |
 | 1.65 | Dec 4, 3:20 PM | Playoffs, Commish | Group of Six bid with no hand coding: when none is in the CFP top 25, the bracket uses your pick for the season (new select on the Playoffs tab) or the app's estimate, the G6 team with the best average of AP spot and SP+ rank, with a note that it is an estimate. Conference names match loosely | S | 40 | `206c463` |
 | 1.64 | Dec 4, 2:45 PM | Picks, Standings, Playoffs, Rules | Rivals now pair up from the top of the standings (1st with 2nd, 3rd with 4th), so your rival has you as theirs. The ahead of the Computer count matches the table order, ties included. The Playoffs field keeps a Group of Six team when none is in the CFP top 25 (Boise State, the committee's named team), as the 12 seed | S | 70 | `98b91e7` |
 | 1.63 | Dec 4, 2:10 PM | Commish | Engagement: switch the window between Today, 7 days, 30 days, and All time, and sort by Most active, Last seen, or Weeks in. New Weeks in column shows sheets turned in this season ("4 of 6", Iron Man marked, None at the bottom). Daily counts start Dec 4 | S | 90 | `6f1320a` |
