@@ -480,11 +480,11 @@ try {
     state.uid = "hC"; out.nearC3 = T.nearMiss("2026-x3"); out.nearC2 = T.nearMiss("2026-x2"); state.uid = "hA"; out.nearA3 = T.nearMiss("2026-x3");
     state.stWeek = undefined; location.hash = "#standings"; T.renderStandings();
     const v = document.querySelector("#v-standings"); out.opts = [...v.querySelectorAll("#stWeekSel option")].map((o) => o.textContent);
-    const row = (n) => [...v.querySelectorAll("tbody tr")].filter((tr) => tr.textContent.includes(n)).pop();
+    const row = (n) => [...v.querySelectorAll("table.szt tbody tr")].filter((tr) => tr.textContent.includes(n)).pop();
     out.rowA = row("Al Able").innerHTML; out.rowC = row("Cy Cole").textContent; out.rowB = row("Bo Baker").textContent;
     out.width = document.documentElement.scrollWidth;
     const sel = v.querySelector("#stWeekSel"); sel.value = "2026-x1"; sel.dispatchEvent(new Event("change", { bubbles: true }));
-    out.picked = document.querySelector("#v-standings .board h2").textContent;
+    out.picked = document.querySelector('#v-standings [data-fold="week"] h2').textContent;
     window.__payRestore = () => { Object.assign(state, keep); T.render(); };
     return out;
   });
@@ -1021,6 +1021,12 @@ function sampleStats(){if(sampleStats.D)return sampleStats.D;let seed=11;const r
       out.champHero = (v.querySelector(".rcchamp") || {}).textContent || ""; out.champFirst = v.firstElementChild && v.firstElementChild.classList.contains("rcchamp");
       out.weekFold = !!v.querySelector("details.rcweek") && !v.querySelector("details.rcweek").open; out.champText = v.textContent;
       const M = window.tpGM.gmModel({ kind: "final", wid: "2026-w21", wk: 21, key: "final:2026-w21" }); out.gm = { title: M.title, champ: M.champ, rows: M.rows.map((r) => r.label) };
+      { const R = window.tpRecap; out.belt = (document.createRange().createContextualFragment(R.beltLine()).textContent || ""); out.over = R.seasonOver(2026); out.ctag = C ? R.champTag(C.champs[0].pid) : "";
+        state.config.season = 2026; R.renderStandings(); const st = document.querySelector("#v-standings"); const fs = [...st.querySelectorAll(":scope > details.fold")].map((d) => d.dataset.fold);
+        { const ks = Object.keys(state.weeks).filter((k) => state.reveals[k] && String(state.weeks[k].season) === "2026").sort(); const champ = C && C.champs[0].pid;
+          const svg = document.createRange().createContextualFragment(R.trendChart(ks, Object.keys(state.names), champ)); const dot = svg.querySelector("circle.dot"); const y1 = svg.querySelector("line.gl");
+          out.trendTop = !!dot && !!y1 && Math.abs(+dot.getAttribute("cy") - +y1.getAttribute("y1")) < 0.01; }
+        out.order = fs.indexOf("season") > -1 && fs.indexOf("week") > fs.indexOf("season"); out.medals = st.querySelectorAll("table.szt .medal").length; out.wkHead = (st.querySelector('details[data-fold="week"] summary') || {}).textContent || ""; }
       const cv = document.createElement("canvas"); out.gmH = Math.ceil(window.tpGM.gmDraw(cv.getContext("2d"), M, 0)); out.gmMax = window.tpGM.GM_MAXH; }
     out.ironSeason = ironSeasons(realStats(), "c");
     state.reveals["2026-w21"].players.late = { sel: all("home"), tb: 1 }; state.names.late = "Lou Vee";
@@ -1064,6 +1070,9 @@ function sampleStats(){if(sampleStats.D)return sampleStats.D;let seed=11;const r
   check("the season finale crowns a champion once Conference Champion Week is final, and not before", !!race.champ && race.champ.ids.length >= 1 && race.champ.rk === null && race.champ.pod >= 1, JSON.stringify(race.champ));
   check("the finale Recap leads with the champion and folds the week closed", race.champFirst && /Season Champion/.test(race.champHero) && race.weekFold && /Final standings/.test(race.champText) && !/undefined|NaN/.test(race.champText), race.champHero);
   check("the finale GroupMe card crowns the champ and fits an iPhone screen", /champion/.test(race.gm.title) && race.gm.champ && race.gm.champ.name && race.gmH <= race.gmMax && !race.gm.rows.includes("Hot week") && !/undefined|NaN/.test(JSON.stringify(race.gm)), JSON.stringify([race.gm, race.gmH]));
+  check("Rank by week ends with the champion at No. 1, the same rank as Standings", race.trendTop === true, String(race.trendTop));
+  check("the last belt of the season goes back on the shelf", /final belt holder of 2026/.test(race.belt) && /shelf/.test(race.belt) && !/take it/.test(race.belt), race.belt);
+  check("a final season shows medals, the season table above the week board, and the champion mark", race.over && race.order && race.medals >= 1 && /Conference Champion Week/.test(race.wkHead) && /2026/.test(race.ctag), JSON.stringify([race.over, race.order, race.medals, race.wkHead, race.ctag]));
   check("Your week shows at the top of the Recap", /Your week/.test(race.recap) && /Best pick/.test(race.recap) && /Worst beat/.test(race.recap) && /Season rank/.test(race.recap), race.recap);
   check("Iron Man holds with every pick in", race.ironMe && race.ironMe.weeks === 2 && race.ironMe.full, JSON.stringify(race.ironMe));
   check("a missed game ends Iron Man", race.ironC === null);

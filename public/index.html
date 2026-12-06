@@ -460,6 +460,10 @@ nav.tabs a.hot::after{content:"";display:inline-block;width:8px;height:8px;borde
 .rctitle{font-weight:700;margin:2px 0}
 .rccard p{margin:0}
 .rcpick{margin:0 0 10px}
+.champic{white-space:nowrap}.champic small{font-family:var(--cond);font-weight:700;font-size:.72em;margin-left:1px;color:#8a6d00}[data-theme="dark"] .champic small{color:#f2c230}
+.stats>div.champtile{background:linear-gradient(160deg,#0b0f14,#2a2410);border:2px solid #c9a227;color:#ffd75e}.stats>div.champtile .note,.stats>div.champtile .sub{color:#f2c230}
+table.szt tr.pod1>td{background:rgba(242,194,48,.28)}table.szt tr.pod2>td{background:rgba(170,180,192,.30)}table.szt tr.pod3>td{background:rgba(205,127,50,.24)}
+table.szt tr.pod1 td.pn{font-weight:800}.szt .medal{font-size:1.25rem;line-height:1}
 .rcchamp{margin-bottom:10px;text-align:center;background:linear-gradient(160deg,#0b0f14,#1d1a0c);color:#f7e7a1;border:2px solid #c9a227;padding:18px 14px 16px}
 .rcchamp .rckick{margin:0;font-family:var(--cond);font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:.9rem;color:#f2c230}
 .rcchamp .rcname{margin:8px 0 6px;font-family:var(--display);font-size:2.1rem;line-height:1.15;color:#ffd75e;overflow-wrap:anywhere}
@@ -3097,7 +3101,7 @@ function renderRecap(){
   el.innerHTML=h;if(C)foldify(el);
 }
 window.tpSurv={survEnd,survivorOpen,survNeeded,survWonMap,renderStandings,recapFacts,survRunRaw,survRuns,survRunOf,survRunNow,survivorBoard,survivorGrid,survivorChampions,survivorUsedRun,survConf,botSurv,realStats,careerPanel,renderSurvivor,renderPicks,gmAlive,gmRunFirst,gmRunLast}; /* for the browser test */
-window.tpRecap={champOf,awRank,survTag,revealCard,gcExpired,gcSeenBy,refresh,awOpen,gmGameRows,weekFacts,gmDue,gmQueue,gmNext,renderGM,state,showSealed,sealFlip,nearMiss,beltOf,beltTag,hotOf,rankMoves,renderStandings,render,renderCommish,revealLive,recapFacts,renderRecap,currentWeekId,showReveal,seenKey,survivorBoard,survivorGrid,survivorRevived,survivorOpen,renderSurvivor,survNeeded,rivalOf,raceFacts,yourWeek,ironOf,ironSeasons,realStats,renderPicks,missingItems,curWeek,currentWeekId,weekPlayers,coverSide,margin,suRec}; /* for the browser test */
+window.tpRecap={trendChart,champOf,champTag,beltLine,seasonOver,awRank,survTag,revealCard,gcExpired,gcSeenBy,refresh,awOpen,gmGameRows,weekFacts,gmDue,gmQueue,gmNext,renderGM,state,showSealed,sealFlip,nearMiss,beltOf,beltTag,hotOf,rankMoves,renderStandings,render,renderCommish,revealLive,recapFacts,renderRecap,currentWeekId,showReveal,seenKey,survivorBoard,survivorGrid,survivorRevived,survivorOpen,renderSurvivor,survNeeded,rivalOf,raceFacts,yourWeek,ironOf,ironSeasons,realStats,renderPicks,missingItems,curWeek,currentWeekId,weekPlayers,coverSide,margin,suRec}; /* for the browser test */
 document.addEventListener("change",e=>{if(e.target.id==="recapWeek"){state.recapWeek=e.target.value;renderRecap()}});
 
 /* ---------- payouts ---------- */
@@ -3383,6 +3387,9 @@ function beltOf(){const f=finalSeasonWeeks();const wid=f[f.length-1];if(!wid)ret
 function beltTag(pid){const b=beltOf();if(!b||!b.pids.includes(pid))return "";const t=`Holds the belt: ${b.cc?"Conference Champion Week":"Week "+b.week} winner`;return ` <span class="beltic" title="${t}" aria-label="${t}">${BELT}</span>`}
 function beltLine(){const b=beltOf();if(!b)return "";const wk=b.cc?"Conference Champion Week":"Week "+b.week;const me=b.pids.includes(state.uid);
   const who=b.pids.length>1?b.pids.map(p=>esc(first(p))).join(" and ")+" share":me?"You hold":esc(nm(b.pids[0]))+" holds";
+  /* Conference Champion Week is the last belt of the season (Dec 6, Benton): nothing left to take, so the belt goes on the shelf until next season. */
+  if(b.cc){const yr=state.weeks[b.wid].season;const fw=b.pids.length>1?b.pids.map(p=>esc(first(p))).join(" and ")+" are the final belt holders":me?"You are the final belt holder":esc(nm(b.pids[0]))+" is the final belt holder";
+    return notice(BELT,`${fw} of ${esc(yr)} as the Conference Champion Week winner${b.pids.length>1?"s":""}. The belt goes back on the shelf until next season.`,"beltline")}
   return notice(BELT,`${who} the belt as the ${wk} winner.${me?" Defend it this week.":" Win the week to take it."}`,"beltline")}
 /* Hot hand: a hot week is HOT_MIN or more correct picks in a final week. Two or more straight hot weeks is a heater.
    A hot week shows until the next week goes final; a heater shows while the streak holds. A missed week ends it. The Computer gets neither. */
@@ -3405,7 +3412,16 @@ function survWonMap(){if(SURV_WON&&SURV_WON.w===state.weeks&&SURV_WON.c===state.
   SURV_WON={w:state.weeks,c:state.config,m};return m}
 function survTag(pid,m=survWonMap()){const runs=m[pid];if(!runs||!runs.length)return "";const t=`Survivor champion: Run ${runs.join(" and Run ")}`;
   return ` <span class="svwin" title="${t}" aria-label="${t}">\u{1F480}${runs.length>1?"×"+runs.length:""}</span>`}
-function marksH(pid){const t=ironTag(pid)+beltTag(pid)+hotTag(pid)+survTag(pid);return t?`<span class="marks">${t.trim()}</span>`:""}
+/* A season is over once its Conference Champion Week is final (Dec 6), or once a later season is set. */
+function seasonOver(s){const cur=state.config&&state.config.season;if(cur!=null&&String(s)<String(cur))return true;return Object.keys(state.weeks).some(k=>{const w=state.weeks[k];return w.confChamp&&w.status==="final"&&String(w.season)===String(s)&&state.reveals[k]})}
+/* Season champion mark (Dec 6, Benton: "He needs a symbol for being the champion"): the past champion mark from item 67,
+   ☝️ with the year, one per title. Cached per data refresh. */
+let CHAMP_M=null;
+function champMap(){const k=state.weeks,r=state.reveals,c=state.config;if(CHAMP_M&&CHAMP_M.w===k&&CHAMP_M.r===r&&CHAMP_M.c===c)return CHAMP_M.m;
+  const D=realStats(),m={};for(const s of statSeasons(D))if(D.done(s))for(const p of seasonChamp(D,s))(m[p]=m[p]||[]).push(s);CHAMP_M={w:k,r,c,m};return m}
+function champTag(pid){if(pid===BOT)return "";const ys=champMap()[pid];if(!ys||!ys.length)return "";
+  return ys.map(y=>{const t=`${y} season champion`;return ` <span class="champic" title="${t}" aria-label="${t}">☝️<small>${esc(y)}</small></span>`}).join("")}
+function marksH(pid){const t=champTag(pid)+ironTag(pid)+beltTag(pid)+hotTag(pid)+survTag(pid);return t?`<span class="marks">${t.trim()}</span>`:""}
 function moveTag(m){return m==="new"?'<i class="mv new">new</i>':m>0?`<i class="mv up" aria-label="up ${m}">▲${m}</i>`:m<0?`<i class="mv dn" aria-label="down ${-m}">▼${-m}</i>`:""}
 
 /* ---------- class badges ---------- */
@@ -3479,6 +3495,8 @@ function renderStandings(){
       const txt=me.rk===1?(tie?"Tied for 1st":"1st")+(next&&!tie?", "+(next.pts===me.pts?"ahead on the tiebreak":(me.pts-next.pts)+" ahead of 2nd"):"")
         :`${tie?"T-":""}${ordinal(me.rk)} of ${hs.length}, ${gap?gap+" point"+(gap===1?"":"s")+" back of 1st":"level on points with 1st"}`;
       h+=`<p class="youline"><span aria-hidden="true">\u{1F4CD}</span> <b>You:</b> ${esc(txt)}${dropView?" (worst week dropped)":""}</p>`}}
+  /* Season table first, week board under it, always (Dec 6, Benton). */
+  const h0=h;h="";
   let w=curWeek(),wid=currentWeekId(),rev=state.reveals[wid];
   if(!rev){const lf=lastShownWeek();if(lf){if(w&&w.status!=="draft")h+=`<p class="note">Week ${w.week} standings appear after picks lock ${kick(w.deadline)}.</p>`;else if(state.upcoming||w)h+=`<p class="note">The next week's standings appear after its picks lock.</p>`;w=lf;wid=lf.id;rev=state.reveals[wid]}}
   /* Week dropdown (item 40): any revealed week this season. Not saved, so a reload returns to the latest week. */
@@ -3493,23 +3511,25 @@ function renderStandings(){
     const rest=win.length?wk.filter(r=>r.pid!==BOT&&!win.includes(r.pid)&&!removed().includes(r.pid)):[];const sec=rest[0]?rest.filter(r=>r.pts===rest[0].pts&&(r.tbMiss??1e9)===(rest[0].tbMiss??1e9)).map(r=>r.pid):[];
     const award=pid=>win.includes(pid)?`<span class="beltic" title="Weekly winner" aria-label="Weekly winner">${BELT}</span>`:sec.includes(pid)?'<span title="Second, so close" aria-label="Second place">\u{1F90F}</span>':"";
     const nGames=(w.games||[]).filter(g=>!(w.results&&w.results[g.id]&&w.results[g.id].void)).length;
-    h+=`<div class="board" data-fold="week"><h2>Week ${w.week}</h2>${stBar}<p class="note">${allFinal?"Final.":"Provisional: "+(wk[0]?wk[0].graded:0)+" of "+nGames+" games graded."}${win.length?(w.confChamp?(win.length>1?" Shared Conference Champion Week: ":" Conference Champion Week winner: "):win.length>1?" Shared weekly title: ":" Weekly winner: ")+win.map(nm).map(esc).join(", ").replace(/\.?$/,"."):""}</p>
+    h+=`<div class="board" data-fold="week"><h2>${w.confChamp?"Conference Champion Week":"Week "+w.week}</h2>${stBar}<p class="note">${allFinal?"Final.":"Provisional: "+(wk[0]?wk[0].graded:0)+" of "+nGames+" games graded."}${win.length?(w.confChamp?(win.length>1?" Shared Conference Champion Week: ":" Conference Champion Week winner: "):win.length>1?" Shared weekly title: ":" Weekly winner: ")+win.map(nm).map(esc).join(", ").replace(/\.?$/,"."):""}</p>
     <div class="tablewrap"><table class="stk wkt"><thead><tr><th class="pnh">Picker</th><th class="aw"><span class="sr">Awards</span></th><th class="num">Pts</th><th class="num">ATS</th><th class="num" title="Field goals good and no good">FG</th><th class="num">TB</th></tr></thead><tbody>${wk.map(r=>`<tr class="${r.pid===state.uid?"me":""}${r.pid===BOT?" botrow":""}${removed().includes(r.pid)?" out":""}"><td class="pn">${chip(r.pid)}${esc(nm(r.pid))}</td><td class="aw">${award(r.pid)}</td><td class="num">${r.pts}</td><td class="num">${r.w}-${r.l}</td><td class="num">${r.lw?"Hit":r.ll?"Miss":"–"}</td><td class="num">${r.pid===BOT&&!(botPicks(w)||{}).tb?"–":r.tbMiss??"–"}</td></tr>`).join("")}</tbody></table></div><p class="note">${win.length?BELT+" Weekly winner. \u{1F90F} Second, so close. ":""}ATS = correct picks against the spread. TB = how far off the tiebreaker guess was. Lower is better.</p></div>`;
-  }else if(w){h+=`<div class="board" data-fold="week"><h2>Week ${w.week}</h2><p class="note">Weekly standings appear after picks lock at ${kick(w.deadline)}.</p></div>`}
+  }else if(w){h+=`<div class="board" data-fold="week"><h2>${w.confChamp?"Conference Champion Week":"Week "+w.week}</h2><p class="note">Weekly standings appear after picks lock at ${kick(w.deadline)}.</p></div>`}
+  const weekH=h;h=h0;
   const max=Math.max(1,...active.map(r=>r.pts));
   /* Rank arrows (item 53) show only in the default view, the one the ranks count in. */
   const showMv=dropView===T.official;const mv=showMv?rankMoves(active.filter(r=>r.pid!==BOT).map(r=>r.pid)):{};
-  h+=`<div class="board" data-fold="season"><h2>Season ${state.config?state.config.season:""}</h2>`;
+  const over=seasonOver(state.config&&state.config.season),medal=over&&dropView===T.official;
+  h+=`<div class="board${over?" szover":""}" data-fold="season"><h2>Season ${state.config?state.config.season:""}${over?" \u00b7 Final":""}</h2>`;
   if(T.can){const vb=(k,t)=>`<button class="sdvb" data-seasonview="${k}" aria-pressed="${(k==="drop")===dropView}">${t}</button>`;
     h+=`<div class="sview" role="group" aria-label="Season view">${T.official?vb("drop","Worst week dropped")+vb("all","All weeks"):vb("all","Current points")+vb("drop","If it ended today")}</div>`;
     if(dropView)h+=`<p class="note">${T.official?`Each picker's lowest regular week no longer counts.${T.locked?" Locked for the season.":""}`:`Projection: if the season ended today, each picker's lowest regular week would drop. It starts counting once ${T.need} more regular week${T.need===1?" is":"s are"} final.`} ATS and Pct still count every game.</p>`}
   const byPct=state.seasonSort==="pct";const sortBtn=(k,t,title)=>`<button class="ssort" data-seasonsort="${k}" aria-pressed="${(k==="pct")===byPct}" title="${title}">${t}</button>`;
   if(!active.length)h+='<p class="note">No picks in yet.</p>';
-  else h+=`<div class="tablewrap"><table class="stk szt"><thead><tr><th>#</th><th class="pnh">Picker</th><th class="aw"><span class="sr">Marks</span></th><th class="num">${sortBtn("pts","Pts","Sort by points")}</th><th class="num">ATS</th><th class="num">${sortBtn("pct","Pct","Sort by correct pick %")}</th><th class="num" title="Field goals good and no good">FG</th><th class="num">TB</th></tr></thead><tbody>${seasonSort(active).map((r,i)=>`<tr class="${r.pid===state.uid?"me":""}${r.pid===BOT?" botrow":""}"><td class="num rkc">${r.rk}${showMv&&r.pid!==BOT?moveTag(mv[r.pid]):""}</td><td class="pn">${chip(r.pid)}${esc(nm(r.pid))}${dropTag(r)}<div class="yd" aria-hidden="true"><span style="width:${Math.round(r.pts/max*100)}%"></span></div></td><td class="aw">${marksH(r.pid)}</td><td class="num">${r.pts}</td><td class="num">${r.w}-${r.l}</td><td class="num">${pctText(r)}</td><td class="num">${r.lw}-${r.ll}</td><td class="num">${r.tb}</td></tr>`).join("")}${(state.isOwner?seasonSort(out):[]).map(r=>`<tr class="out"><td class="num rkc"></td><td class="pn">${chip(r.pid)}${esc(nm(r.pid))}${dropTag(r)}</td><td class="aw"></td><td class="num">${r.pts}</td><td class="num">${r.w}-${r.l}</td><td class="num">${pctText(r)}</td><td class="num">${r.lw}-${r.ll}</td><td class="num">${r.tb}</td></tr>`).join("")}</tbody></table></div>${byPct?'<p class="note"><b>Sorted by correct pick %.</b> The # column still shows the real standings, which go by points.</p>':""}${info("season",`Ranked by points, then field goals made, then smallest total tiebreaker miss. A week with no sheet scores 0 with a tiebreaker guess of 0. Drop worst week: each picker's lowest regular week comes off the season total once ${DROP_MIN} regular weeks are final, and Conference Champion Week never drops. Until then, If it ended today shows the projection. Pct is correct picks out of graded picks, tap Pts or Pct to sort. It does not affect the standings. FG shows field goals good and no good. TB is the season total of tiebreaker misses. The Computer 🤖 plays every week but takes no rank and wins nothing. If it finishes on top, the best picker wins.`)}`;
-  {const keys=[];if(active.some(r=>ironTag(r.pid)))keys.push("\u{1F9BE} Iron Man: every pick in, every week.");if(active.some(r=>beltTag(r.pid)))keys.push(BELT+" The belt: last week's winner.");if(active.some(r=>hotTag(r.pid)))keys.push(`\u{1F525} Hot week: ${HOT_MIN} or more correct. \u{1F525}\u00d7N: a heater, N straight hot weeks.`);if(active.some(r=>survTag(r.pid)))keys.push("\u{1F480} Survivor champion this season. \u{1F480}\u00d7N: N runs won.");if(showMv&&Object.keys(mv).length)keys.push("\u25B2\u25BC Places moved since the latest week began.");if(keys.length)h+=`<p class="note keys">${keys.join(" ")}</p>`}
+  else h+=`<div class="tablewrap"><table class="stk szt"><thead><tr><th>#</th><th class="pnh">Picker</th><th class="aw"><span class="sr">Marks</span></th><th class="num">${sortBtn("pts","Pts","Sort by points")}</th><th class="num">ATS</th><th class="num">${sortBtn("pct","Pct","Sort by correct pick %")}</th><th class="num" title="Field goals good and no good">FG</th><th class="num">TB</th></tr></thead><tbody>${seasonSort(active).map((r,i)=>`<tr class="${r.pid===state.uid?"me":""}${r.pid===BOT?" botrow":""}${medal&&r.pid!==BOT&&r.rk<=3?" pod"+r.rk:""}"><td class="num rkc">${medal&&r.pid!==BOT&&r.rk<=3?`<span class="medal" aria-label="${ordinal(r.rk)}">${["\u{1F947}","\u{1F948}","\u{1F949}"][r.rk-1]}</span>`:r.rk}${showMv&&r.pid!==BOT?moveTag(mv[r.pid]):""}</td><td class="pn">${chip(r.pid)}${esc(nm(r.pid))}${dropTag(r)}<div class="yd" aria-hidden="true"><span style="width:${Math.round(r.pts/max*100)}%"></span></div></td><td class="aw">${marksH(r.pid)}</td><td class="num">${r.pts}</td><td class="num">${r.w}-${r.l}</td><td class="num">${pctText(r)}</td><td class="num">${r.lw}-${r.ll}</td><td class="num">${r.tb}</td></tr>`).join("")}${(state.isOwner?seasonSort(out):[]).map(r=>`<tr class="out"><td class="num rkc"></td><td class="pn">${chip(r.pid)}${esc(nm(r.pid))}${dropTag(r)}</td><td class="aw"></td><td class="num">${r.pts}</td><td class="num">${r.w}-${r.l}</td><td class="num">${pctText(r)}</td><td class="num">${r.lw}-${r.ll}</td><td class="num">${r.tb}</td></tr>`).join("")}</tbody></table></div>${byPct?'<p class="note"><b>Sorted by correct pick %.</b> The # column still shows the real standings, which go by points.</p>':""}${info("season",`Ranked by points, then field goals made, then smallest total tiebreaker miss. A week with no sheet scores 0 with a tiebreaker guess of 0. Drop worst week: each picker's lowest regular week comes off the season total once ${DROP_MIN} regular weeks are final, and Conference Champion Week never drops. Until then, If it ended today shows the projection. Pct is correct picks out of graded picks, tap Pts or Pct to sort. It does not affect the standings. FG shows field goals good and no good. TB is the season total of tiebreaker misses. The Computer 🤖 plays every week but takes no rank and wins nothing. If it finishes on top, the best picker wins.`)}`;
+  {const keys=[];if(active.some(r=>champTag(r.pid)))keys.push("\u261D\uFE0F Season champion, with the year.");if(active.some(r=>ironTag(r.pid)))keys.push("\u{1F9BE} Iron Man: every pick in, every week.");if(active.some(r=>beltTag(r.pid)))keys.push(BELT+" The belt: last week's winner.");if(active.some(r=>hotTag(r.pid)))keys.push(`\u{1F525} Hot week: ${HOT_MIN} or more correct. \u{1F525}\u00d7N: a heater, N straight hot weeks.`);if(active.some(r=>survTag(r.pid)))keys.push("\u{1F480} Survivor champion this season. \u{1F480}\u00d7N: N runs won.");if(showMv&&Object.keys(mv).length)keys.push("\u25B2\u25BC Places moved since the latest week began.");if(keys.length)h+=`<p class="note keys">${keys.join(" ")}</p>`}
   {const bot=active.find(r=>r.pid===BOT);const hum=active.filter(r=>r.pid!==BOT);if(bot&&hum.length&&countedWeeks(false).length){const ahead=active.indexOf(bot)-active.slice(0,active.indexOf(bot)).filter(r=>r.pid===BOT).length;h+=`<p class="botline">🤖 ${ahead} of ${hum.length} picker${hum.length===1?" is":"s are"} ahead of the Computer.</p>`}}
   {const S=hvcStats(seasonWeeks());if(S.hn&&S.bn)h+=`<p class="botline hvc">🤝 Humans vs the Computer: league ${S.hw}-${S.hl} (${hvcPct(S.hp)}), the Computer ${S.bw}-${S.bl} (${hvcPct(S.bp)}). ${hvcLead(S)}</p>`}
-  h+="</div>";
+  h+="</div>"+weekH;
   h+=titlesPanel()+beatBotPanel()+closePanel(realStats());
   const sb=survivorBoard();
   if(sb&&sb.length){const hum=sb.filter(r=>r.pid!==BOT),alive=hum.filter(r=>r.alive);
@@ -3898,7 +3918,7 @@ function renderPlayers(){
       const team=pick==="home"?g.home:g.away;st.teams[team]=st.teams[team]||[0,0];st.teams[team][win]++}}
   const rec=a=>a[0]+"-"+a[1];const pct=(a,b)=>a+b?Math.round(a/(a+b)*100)+"%":"–";
   const teams=Object.entries(st.teams).sort((a,b)=>(b[1][0]+b[1][1])-(a[1][0]+a[1][1])||b[1][0]-a[1][0]);
-  h+=`<div class="panel" data-fold="profile"><h2>${chip(sel,true)}${esc(nm(sel))}${beltTag(sel)}${hotTag(sel)}${survTag(sel)}</h2>${classBadge(sel)?`<p class="clsrow">${classBadge(sel)}</p>`:""}${talkLine(sel)}<div class="stats">
+  h+=`<div class="panel" data-fold="profile"><h2>${chip(sel,true)}${esc(nm(sel))}${champTag(sel)}${beltTag(sel)}${hotTag(sel)}${survTag(sel)}</h2>${classBadge(sel)?`<p class="clsrow">${classBadge(sel)}</p>`:""}${talkLine(sel)}<div class="stats">
     <div><span class="note">Against the spread</span><b>${st.w}-${st.l}</b><span class="note">${pct(st.w,st.l)}</span></div>
     <div><span class="note">Field goals</span><b>${st.lw}-${st.ll}</b></div>
     <div><span class="note">Favorites</span><b>${rec(st.fav)}</b></div>
@@ -3921,7 +3941,7 @@ function renderPlayers(){
 /* Past picks, career wins, personal insights, and Beat the close. Every panel reads a data object D,
    so each panel can be tested with any data. The Computer gets no history here. */
 function realStats(){const cfg=state.config||{};return {wids:countedWeeks(),week:k=>state.weeks[k],players:k=>weekPlayers(k),closing:state.closing||{},
-  done:s=>s<cfg.season,survivor:s=>s===cfg.season?survRuns().map(r=>survivorChampions(r)).filter(l=>l.length):[],bowl:()=>[],cfp:()=>[],armynavy:()=>[],award:s=>((state.awards&&state.awards.champs)||{})[s]||[]}}
+  done:s=>seasonOver(s),survivor:s=>s===cfg.season?survRuns().map(r=>survivorChampions(r)).filter(l=>l.length):[],bowl:()=>[],cfp:()=>[],armynavy:()=>[],award:s=>((state.awards&&state.awards.champs)||{})[s]||[]}}
 /* Champions of one run: everyone alive after the run's last week, else the last ones out. Each run is its own career win (Benton, Nov 15). */
 function survivorChampions(run=survRunNow()){const e=survEnd(run);if(e)return [e.pid];const G=survivorGrid(run);if(!G||!G.weeks.length)return [];const last=state.weeks[G.weeks[G.weeks.length-1]];if(last.status!=="final"||!survivorFinalWeek(last.id))return [];
   const rows=G.rows.filter(r=>r.pid!==BOT);const alive=rows.filter(r=>r.alive);if(alive.length)return alive.map(r=>r.pid);const lw=Math.max(...rows.map(r=>r.outWeek||0));return rows.filter(r=>r.outWeek===lw).map(r=>r.pid)}
@@ -3938,7 +3958,7 @@ function careerPanel(D,pid){const c={season:0,week:0,conf:0,surv:0,bowl:0,cfp:0,
   for(const s of statSeasons(D)){if(D.done(s))count(seasonChamp(D,s),"season");{const sv=D.survivor(s)||[];(Array.isArray(sv[0])?sv:[sv]).forEach(l=>count(l,"surv"))}count(D.bowl(s),"bowl");count(D.cfp(s),"cfp");count(D.armynavy?D.armynavy(s):[],"an");count(D.award?D.award(s):[],"aw")}
   /* Only earned tiles show (Nov 12, V11), so a first season is not a wall of zeros. */
   const T=[["Season titles",c.season],["Weekly wins",c.week],["Conf Champ wins",c.conf],["Survivor wins",c.surv],["Bowl wins",c.bowl],["CFP wins",c.cfp],["Army-Navy wins",c.an],["Award Watch wins",c.aw],["Co-Champion",c.co],["Iron Man seasons",ironSeasons(D,pid)]].filter(x=>x[1]>0);
-  const tile=(t,n)=>`<div><span class="note">${t}</span><b>${n}</b></div>`;
+  const tile=(t,n)=>t==="Season titles"?`<div class="champtile"><span class="note">\u261D\uFE0F Season champion</span><b>${n}</b><span class="sub">${esc((champMap()[pid]||[]).join(", "))}</span></div>`:`<div><span class="note">${t}</span><b>${n}</b></div>`;
   return `<div class="panel" data-fold="career"><h2>Career wins</h2>${T.length?`<div class="stats">${T.map(x=>tile(x[0],x[1])).join("")}</div>`:'<p class="note">No titles yet. Weekly wins, Survivor wins, and season titles show here once earned.</p>'}${(()=>{const ss=statSeasons(D);const r=ss.length?ironOf(D,pid,ss[ss.length-1]):null;return r?`<p class="note">\u{1F9BE} Iron Man: every pick in for ${r.weeks} week${r.weeks===1?"":"s"} straight.</p>`:""})()}${info("career",`Co-Champion counts the wins above that were shared with another picker. Conference Champion Week wins are counted apart from weekly wins. Each extra contest (Award Watch, Army-Navy, Bowl, CFP) counts its own wins. A tile shows once you have one.`)}</div>`}
 function statPicks(D,pid){const out=[];for(const k of D.wids){const w=D.week(k);const p=D.players(k)[pid];if(!p)continue;const rs=w.results||{};
     for(const g of [...w.games].sort((a,b)=>a.slot-b.slot)){const c=coverSide(g,rs[g.id]);const pick=(p.sel||{})[g.id];if(!c||!pick)continue;const r=rs[g.id];out.push({k,w,g,pick,won:pick===c,by:Math.abs(margin(g,r)),fg:p.lock===g.id})}}
@@ -4004,19 +4024,25 @@ function beatBotPanel(){const weeks=countedWeeks(state.incTest);const ids=allPla
   const ms=ids.map(p=>({p,...modelStats(p,weeks)})).filter(x=>x.agree[0]+x.agree[1]+x.fade[0]+x.fade[1]);if(!ms.length)return "";
   const pc=a=>a[0]+a[1]?Math.round(a[0]/(a[0]+a[1])*100)+"%":"\u2013";
   return `<div class="panel" data-fold="beatbot"><h2>Beat the Computer</h2><p class="note">Agree = you took the Computer's side. Fade = you took the other side. Each shows your record and win rate.</p><div class="tablewrap"><table class="plain"><thead><tr><th>Picker</th><th class="num">Agree</th><th class="num">Win %</th><th class="num">Fade</th><th class="num">Win %</th></tr></thead><tbody>${ms.map(x=>`<tr><td class="pn">${chip(x.p)}${esc(nm(x.p))}</td><td class="num">${x.agree[0]}-${x.agree[1]}</td><td class="num">${pc(x.agree)}</td><td class="num">${x.fade[0]}-${x.fade[1]}</td><td class="num">${pc(x.fade)}</td></tr>`).join("")}</tbody></table></div></div>`}
+/* Rank by week (Dec 6, Benton: Matt O should end at No. 1). Each point is the Standings # after that week: this season only,
+   the same rank rule (seasonRanks: counted points with the worst week dropped once it counts, then field goals, then the
+   tiebreaker; ties share), active pickers only. The Computer takes no rank, so it has no line. A picker's line starts at their first sheet. */
 function trendChart(weeks,ids,sel){
+  const cur=state.config&&state.config.season;weeks=weeks.filter(k=>cur==null||String(state.weeks[k].season)===String(cur));
+  if(sel===BOT)return '<p class="note">The Computer takes no rank, so it has no line here.</p>';
   if(weeks.length<2)return '<p class="note">The chart starts after two weeks. Each line shows one picker\'s season rank after each week.</p>';
-  const ranks={};ids.forEach(p=>ranks[p]=[]);const cum={};ids.forEach(p=>cum[p]={pts:0,lw:0,tb:0});
-  weeks.forEach((wid,i)=>{const P=state.reveals[wid].players||{};for(const p of ids){const pk=p===BOT?botPicks(state.weeks[wid]):P[p];if(pk){const s=scoreWeek(state.weeks[wid],pk);cum[p].pts+=s.pts;cum[p].lw+=s.lw;cum[p].tb+=s.tbMiss||0}}
-    const order=[...ids].sort((a,b)=>cum[b].pts-cum[a].pts||cum[b].lw-cum[a].lw||cum[a].tb-cum[b].tb);order.forEach((p,k)=>ranks[p].push(k+1))});
-  const W=320,H=Math.max(120,ids.length*18+30),pl=26,pr=10,pt=10,pb=20;const n=ids.length;
+  ids=ids.filter(p=>p!==BOT&&!removed().includes(p));const R=weeks.map((k,i)=>seasonRanks(weeks.slice(0,i+1)));
+  const ranks={};ids.forEach(p=>ranks[p]=R.map(r=>r[p]||null));
+  const W=320,n=Math.max(2,...R.map(r=>Math.max(0,...Object.values(r)))),H=Math.max(120,n*18+30),pl=26,pr=10,pt=10,pb=20;
   const x=i=>pl+(W-pl-pr)*i/(weeks.length-1),y=r=>pt+(H-pt-pb)*(r-1)/Math.max(1,n-1);
+  const pts=p=>ranks[p].map((r,i)=>r?x(i)+","+y(r):null).filter(Boolean).join(" ");
   let s=`<div class="tablewrap"><svg class="trend" viewBox="0 0 ${W} ${H}" role="img" aria-label="Season rank by week">`;
   for(let r=1;r<=n;r++)s+=`<text x="4" y="${y(r)+4}" class="ax">${r}</text><line x1="${pl}" x2="${W-pr}" y1="${y(r)}" y2="${y(r)}" class="gl"/>`;
-  weeks.forEach((wid,i)=>s+=`<text x="${x(i)}" y="${H-4}" class="ax" text-anchor="middle">W${state.weeks[wid].week}</text>`);
-  for(const p of ids.filter(p=>p!==sel))s+=`<polyline class="ln2" points="${ranks[p].map((r,i)=>x(i)+","+y(r)).join(" ")}"/>`;
-  s+=`<polyline class="ln1" points="${ranks[sel].map((r,i)=>x(i)+","+y(r)).join(" ")}"/>`;
-  const last=ranks[sel].length-1;s+=`<circle class="dot" cx="${x(last)}" cy="${y(ranks[sel][last])}" r="4"/></svg></div><p class="note">Gold line: ${esc(nm(sel).replace(/\.$/,""))}. Grey lines: everyone else.</p>`;
+  weeks.forEach((wid,i)=>s+=`<text x="${x(i)}" y="${H-4}" class="ax" text-anchor="middle">${state.weeks[wid].confChamp?"CC":"W"+state.weeks[wid].week}</text>`);
+  for(const p of ids.filter(p=>p!==sel))s+=`<polyline class="ln2" points="${pts(p)}"/>`;
+  if(!ranks[sel]||!ranks[sel].some(Boolean))return s+'</svg></div><p class="note">No rank yet. A line starts with your first sheet.</p>';
+  s+=`<polyline class="ln1" points="${pts(sel)}"/>`;
+  const last=ranks[sel].length-1;s+=ranks[sel][last]?`<circle class="dot" cx="${x(last)}" cy="${y(ranks[sel][last])}" r="4"/>`:"";s+=`</svg></div><p class="note">Gold line: ${esc(nm(sel).replace(/\.$/,""))}. Grey lines: everyone else.</p>`;
   return s;
 }
 
