@@ -1016,6 +1016,12 @@ function sampleStats(){if(sampleStats.D)return sampleStats.D;let seed=11;const r
     state.reveals["2026-w21"].players.c.sel = all("home");
     out.ironVoid = ironOf(realStats(), "c", 2026);
     state.weeks["2026-w21"].confChamp = true;
+    { const C = window.tpRecap.champOf("2026-w21"); out.champ = C && { ids: C.champs.map((x) => x.pid), pod: C.podium.length, rk: window.tpRecap.champOf("2026-w20") };
+      state.recapWeek = "2026-w21"; renderRecap(); const v = document.querySelector("#v-recap");
+      out.champHero = (v.querySelector(".rcchamp") || {}).textContent || ""; out.champFirst = v.firstElementChild && v.firstElementChild.classList.contains("rcchamp");
+      out.weekFold = !!v.querySelector("details.rcweek") && !v.querySelector("details.rcweek").open; out.champText = v.textContent;
+      const M = window.tpGM.gmModel({ kind: "final", wid: "2026-w21", wk: 21, key: "final:2026-w21" }); out.gm = { title: M.title, champ: M.champ, rows: M.rows.map((r) => r.label) };
+      const cv = document.createElement("canvas"); out.gmH = Math.ceil(window.tpGM.gmDraw(cv.getContext("2d"), M, 0)); out.gmMax = window.tpGM.GM_MAXH; }
     out.ironSeason = ironSeasons(realStats(), "c");
     state.reveals["2026-w21"].players.late = { sel: all("home"), tb: 1 }; state.names.late = "Lou Vee";
     const lateD = realStats(); out.ironLate = ironOf(lateD, "late", 2026); out.ironLateSeason = ironSeasons(lateD, "late");
@@ -1055,6 +1061,9 @@ function sampleStats(){if(sampleStats.D)return sampleStats.D;let seed=11;const r
   check("What you need reads the live week", /back of the lead with 2 games left\. You are tied for 2nd\..* You can still score up to \d+ points?\./.test(race.locked.need) && /^Your rival .*: \d+\. You: \d+\.$/.test(race.locked.rival), JSON.stringify(race.locked));
   check("Your week has record, best pick, worst beat, and rank move", race.yw.w === 1 && race.yw.l === 3 && race.yw.best === "x3" && race.yw.was != null && race.yw.now != null && !!race.yw.worst, JSON.stringify(race.yw));
   check("Your week shows up to two personal facts, picked from the pool", race.facts.length === 2 && race.factRows === 2 && race.allFacts.includes("wolf") && race.allFacts.includes("crowd") && race.allFacts.includes("rival") && /Lone wolf/.test(race.facts[0]), JSON.stringify([race.facts, race.allFacts]));
+  check("the season finale crowns a champion once Conference Champion Week is final, and not before", !!race.champ && race.champ.ids.length >= 1 && race.champ.rk === null && race.champ.pod >= 1, JSON.stringify(race.champ));
+  check("the finale Recap leads with the champion and folds the week closed", race.champFirst && /Season Champion/.test(race.champHero) && race.weekFold && /Final standings/.test(race.champText) && !/undefined|NaN/.test(race.champText), race.champHero);
+  check("the finale GroupMe card crowns the champ and fits an iPhone screen", /champion/.test(race.gm.title) && race.gm.champ && race.gm.champ.name && race.gmH <= race.gmMax && !race.gm.rows.includes("Hot week") && !/undefined|NaN/.test(JSON.stringify(race.gm)), JSON.stringify([race.gm, race.gmH]));
   check("Your week shows at the top of the Recap", /Your week/.test(race.recap) && /Best pick/.test(race.recap) && /Worst beat/.test(race.recap) && /Season rank/.test(race.recap), race.recap);
   check("Iron Man holds with every pick in", race.ironMe && race.ironMe.weeks === 2 && race.ironMe.full, JSON.stringify(race.ironMe));
   check("a missed game ends Iron Man", race.ironC === null);

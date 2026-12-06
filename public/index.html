@@ -460,6 +460,13 @@ nav.tabs a.hot::after{content:"";display:inline-block;width:8px;height:8px;borde
 .rctitle{font-weight:700;margin:2px 0}
 .rccard p{margin:0}
 .rcpick{margin:0 0 10px}
+.rcchamp{margin-bottom:10px;text-align:center;background:linear-gradient(160deg,#0b0f14,#1d1a0c);color:#f7e7a1;border:2px solid #c9a227;padding:18px 14px 16px}
+.rcchamp .rckick{margin:0;font-family:var(--cond);font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:.9rem;color:#f2c230}
+.rcchamp .rcname{margin:8px 0 6px;font-family:var(--display);font-size:2.1rem;line-height:1.15;color:#ffd75e;overflow-wrap:anywhere}
+.rcchamp .rcstat{margin:0;font-weight:700;color:#fff}.rcchamp .rchow{margin:4px 0 0;color:#e8dcb0}
+.rcpod ol{list-style:none;margin:0;padding:0}.rcpod li{display:grid;grid-template-columns:28px 1fr auto;column-gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+.rcpod li:first-child{border-top:0}.rcpod li .note{grid-column:2/4}.rcpod li.r1 .pn,.rcpod li.r1 b{font-weight:800}.rcpod .md{font-size:1.3rem;grid-row:span 2}
+.rcwhy{margin-bottom:12px}.rcweek>summary h2{font-size:1rem}
 #reveal{position:fixed;inset:0;z-index:60;pointer-events:none;display:flex;align-items:flex-end;justify-content:center;padding:16px}
 #reveal .rvflash{position:absolute;inset:0;opacity:0;animation:rvflash .9s ease-out}
 #reveal.win .rvflash{background:#1c7a45}#reveal.loss .rvflash{background:#b3261e}#reveal.mix .rvflash{background:#c9a227}
@@ -2300,6 +2307,16 @@ function gmModel(it){
     if(ts)row("💀","Top Survivor pick",`${say(ts)}: ${ts.n} of ${sv.length}`);
     if(bg)row("🤖","The Computer's field goal",say({g:bg,s:b.sel[b.lock]}));
     M.foot=k1&&k1>NOW()?`First kickoff ${kick(new Date(k1).toISOString())}. Scoreboard is live.`:"Games are on. Scoreboard is live."}
+  else if(it.kind==="final"&&champOf(w.id)){/* Season finale (Dec 6, Benton: "We have to crown the champ"). The champion leads in a big
+       black and gold block; the podium, the Conference Champion Week winner, and Survivor follow in one line each. */
+    const C=champOf(w.id),co=C.champs.length>1,c=C.champs[0];const win=weekWinners(w.id);const ps=weekPlayers(w.id);const sc=win.length?scoreWeek(w,ps[win[0]]):null;const al=gmAlive(w.id);
+    M.kick=`${C.season} regular season · Final`;M.title=co?"We have co-champions!":"We have a champion!";M.sub="👑 Crown the champ! 👑";M.confetti=true;
+    M.champ={label:co?"Season Co-Champions":"Season Champion",name:champNames(C),stat:co?champLine(c).replace(/, \d+-\d+ ATS \(\d+%\)/,""):champLine(c),how:champHow(C)};
+    const rest=C.podium.filter(p=>p.rank>1);if(rest.length)row("📈","Podium",rest.map(p=>`${["🥇","🥈","🥉"][p.rank-1]} ${nm(p.pid).replace(/\.$/,"")}, ${p.pts} pt${p.pts===1?"":"s"}`).join("\n"),"blue");
+    if(win.length)row("🏆",win.length>1?"Conf Champ Week co-winners":"Conf Champ Week winner",`${gmAnd(win)}, ${sc.pts} point${sc.pts===1?"":"s"}.`);
+    if(al)row(...gmSurvLine(al.map(r=>r.pid),gmRunLast(w)));
+    if(C.bot){const d=c.pts-C.bot.pts;M.rows.push({ic:"🤖",label:"Champ vs the Computer",text:d>0?`${co?"The champs":"The champ"} beat the Computer by ${d} point${d===1?"":"s"}.`:d===0?"Dead even with the Computer.":`The Computer finished ${-d} ahead. Best human wins.`,fun:true})}
+    M.foot="Crown the champ on the Recap tab! 👉";return M}
   else if(it.kind==="final"){const win=weekWinners(w.id);const ps=weekPlayers(w.id);const sc=win.length?scoreWeek(w,ps[win[0]]):null;
     const live=Object.entries(ps).filter(([p])=>p!==BOT&&!removed().includes(p));
     const fg=live.filter(([,p])=>scoreWeek(w,p).lw>0).length;const al=gmAlive(w.id);const T=seasonTally(false).rows.slice(0,3);
@@ -2321,6 +2338,7 @@ function gmModel(it){
   return M}
 /* Plain text of the card, for a caption or a text-only post. GroupMe allows 1,000 characters. */
 function gmText(M){const L=[`🏈 ${M.league.toUpperCase()} · ${M.kick.toUpperCase()}`,M.title.toUpperCase(),M.sub,""];
+  if(M.champ)L.push(`👑 ${M.champ.label.toUpperCase()}: ${M.champ.name}`,M.champ.stat,M.champ.how,"");
   for(const r of M.rows)L.push(`${r.ic==="GP"?"🥅":r.ic} ${r.label}: ${r.text.replace(/\n/g,"; ")}`);
   if(M.games.length){L.push("","THE SLATE");for(const g of M.games)L.push(`${g.ar?g.ar+" ":""}${g.away} ${g.at} ${g.hr?g.hr+" ":""}${g.home} (${g.line})`)}
   L.push("",M.foot,`🔗 ${location.origin}`);return L.join("\n").slice(0,1000)}
@@ -2359,6 +2377,17 @@ function gmDraw(ctx,M,H){const W=GM_W,cx=W/2,C=GM_C,F=GM_F;ctx.textAlign="center
   ctx.fillStyle=C.ink;ctx.font=`400 30px ${F.disp}`;for(const l of gmWrap(ctx,M.title,W-48)){y+=36;ctx.fillText(l,cx,y)}
   ctx.font=`700 18px ${F.cond}`;for(const l of gmWrap(ctx,M.sub,W-56)){y+=25;ctx.fillText(l,cx,y)}
   y+=13;ctx.fillStyle=C.flag;gmRound(ctx,cx-28,y,56,4,2);ctx.fill();y+=16;
+  // Season champion block (Dec 6): black and gold, the name as big as fits. Names never cut: shrink, then wrap.
+  if(M.champ){const K=M.champ,bw=W-40;let ns=34;ctx.font=`400 ${ns}px ${F.disp}`;while(ns>22&&ctx.measureText(K.name).width>bw-32){ns-=1;ctx.font=`400 ${ns}px ${F.disp}`}
+    const nl=gmWrap(ctx,K.name,bw-32);ctx.font=`600 15px ${F.body}`;const sl=gmWrap(ctx,K.stat,bw-36),hl=K.how?gmWrap(ctx,K.how,bw-36):[];
+    const bh=16+32+16+nl.length*(ns+6)+8+sl.length*20+hl.length*20+18;
+    ctx.fillStyle=C.board;gmRound(ctx,20,y,bw,bh,14);ctx.fill();ctx.strokeStyle=C.gold;ctx.lineWidth=3;ctx.stroke();
+    let yy=y+16+28;ctx.font=`30px ${F.emo}`;ctx.fillStyle=C.gold;ctx.fillText("🏆",cx,yy);
+    yy+=22;ctx.fillStyle=C.gold;ctx.font=`700 13px ${F.cond}`;gmTrack(ctx,K.label.toUpperCase(),cx,yy,2.6);
+    ctx.font=`400 ${ns}px ${F.disp}`;ctx.fillStyle="#ffd75e";for(const l of nl){yy+=ns+6;ctx.fillText(l,cx,yy)}
+    yy+=8;ctx.font=`600 15px ${F.body}`;ctx.fillStyle="#ffffff";for(const l of sl){yy+=20;ctx.fillText(l,cx,yy)}
+    ctx.fillStyle="#e8dcb0";for(const l of hl){yy+=20;ctx.fillText(l,cx,yy)}
+    y+=bh+10}
   // Fact boxes: icon, label, text, all centered.
   for(const r of M.rows){ctx.font=`500 16px ${F.body}`;const ls=gmWrap(ctx,r.text,W-76);const h=11+20+2+ls.length*21+11;
     const tn=r.fun?GM_TONE.fun:GM_TONE[r.tone]||null;
@@ -2815,7 +2844,9 @@ function sealFlip(i){if(!SEAL||SEAL.done.has(i))return;const x=SEAL.order[i];con
 function sealFinal(){const {w,mine}=SEAL;const S=scoreWeek(w,mine);const wk=w.confChamp?"Conference Champion Week":"Week "+w.week;
   let t=`${wk}: ${S.pts} point${S.pts===1?"":"s"}, ${S.w}-${S.l}.`;
   if(w.status==="final"){if(w.demo?w.demoWin:weekWinners(w.id).includes(state.uid))t+=w.confChamp?" You won Conference Champion Week.":" You won the week. The belt is yours.";
-    if(S.w>=HOT_MIN)t+=" \u{1F525} Hot week."}
+    if(S.w>=HOT_MIN)t+=" \u{1F525} Hot week.";
+    /* Season finale (Dec 6): the sealed sheet names the champion, and tells the champ. */
+    const C=!w.demo&&champOf(w.id);if(C)t+=C.champs.some(c=>c.pid===state.uid)?` \u{1F3C6} You are the ${C.season} season ${C.champs.length>1?"co-champion":"champion"}!`:` \u{1F3C6} ${champNames(C)} ${C.champs.length>1?"are the season co-champions":"is the season champion"}. See the Recap.`}
   return t}
 /* Field goal moment (item 50): its own flash and color. */
 function fgMoment(x){const el=$("#reveal");if(!el)return;el.classList.remove("fggood","fgno");void el.offsetWidth;el.classList.add(x.won?"fggood":"fgno");
@@ -2927,6 +2958,44 @@ function recapBanner(){const ws=recapWeeks();if(!ws.length)return "";const wid=w
 function seasonRanks(wids){const out=(removed()||[]);const t=seasonThrough(wids).filter(r=>r.pid!==BOT&&!out.includes(r.pid));
   const rk={};t.forEach((r,i)=>{const p=t[i-1];rk[r.pid]=p&&p.pts===r.pts&&p.lw===r.lw&&p.tb===r.tb?rk[p.pid]:i+1});return rk}
 function rankAfter(wids){return seasonRanks(wids)}
+/* Season champion (Dec 6, Benton: "We have to crown the champ"). Once the season's Conference Champion Week is final the
+   regular season is over. The champion uses the Standings rank rule (seasonRanks: counted points, field goals made, smallest
+   tiebreaker total; exact ties share), so it always matches the # column. Returns null for any other week. */
+function champOf(wid){const w=state.weeks[wid];if(!w||!w.confChamp||w.status!=="final")return null;
+  const ks=[...priorWeeks(wid),wid];const rk=seasonRanks(ks);const ids=Object.keys(rk);if(!ids.length)return null;
+  const T=tallySeason(ks,k=>state.weeks[k],k=>weekPlayers(k));const row=p=>T.rows.find(r=>r.pid===p)||{cpts:0,clw:0,ctb:0,w:0,l:0};
+  const order=ids.sort((a,b)=>rk[a]-rk[b]||(nm(a)<nm(b)?-1:1));
+  const champs=order.filter(p=>rk[p]===1),top=row(champs[0]);const nx=order.find(p=>rk[p]>1),ru=nx?row(nx):null;
+  const stat=p=>{const r=row(p);return {pid:p,rank:rk[p],pts:r.cpts,fg:r.clw,tb:r.ctb,w:r.w,l:r.l}};
+  const ranks=ks.map((k,i)=>seasonRanks(ks.slice(0,i+1)));
+  const led=p=>ranks.filter(r=>r[p]===1).length;
+  const since=p=>{let i=ranks.length;while(i>0&&ranks[i-1][p]===1)i--;return i<ranks.length?ks[i]:null};
+  const titles=p=>ks.filter(k=>!state.weeks[k].confChamp&&weekWinners(k).includes(p)).length;
+  const B=tallySeason(ks,k=>state.weeks[k],k=>{const b=botPicks(state.weeks[k]);return b?{[BOT]:b}:{}},[BOT]).rows[0];
+  /* How the title was decided when the points tie with the runner up. */
+  const how=!ru?"alone":ru.cpts<top.cpts?"points":ru.clw<top.clw?"fg":"tb";
+  return {wid,season:w.season,weeks:ks.length,official:T.official,champs:champs.map(stat),runner:nx?stat(nx):null,margin:ru?top.cpts-ru.cpts:null,how,
+    podium:order.filter(p=>rk[p]<=3).map(stat),led:champs.map(led),since:champs.map(since),titles:champs.map(titles),ccWin:weekWinners(wid),
+    bot:B&&Object.keys(B.wk).some(k=>B.wk[k].played)?{pts:B.cpts,w:B.w,l:B.l}:null,
+    survivor:survRuns().map(r=>({n:r.n,pids:survivorChampions(r)})).filter(x=>x.pids.length)}}
+/* One line for how the champion won it: "Won by 4 points over X", or on field goals made, or on the tiebreaker. */
+function champHow(C){if(C.champs.length>1)return `Tied on points, field goals made, and the tiebreaker. They share the title.`;
+  if(!C.runner)return "";const ru=nm(C.runner.pid).replace(/\.$/,"");
+  return C.how==="points"?`Won by ${C.margin} point${C.margin===1?"":"s"} over ${ru}.`:C.how==="fg"?`Tied with ${ru} on points. Won it on field goals made.`:`Tied with ${ru} on points and field goals. Won it on the tiebreaker.`}
+const champNames=C=>{const n=C.champs.map(c=>nm(c.pid).replace(/\.$/,""));return n.length<3?n.join(" and "):n.slice(0,-1).join(", ")+", and "+n[n.length-1]};
+const champLine=c=>`${c.pts} point${c.pts===1?"":"s"}, ${c.w}-${c.l} ATS${c.w+c.l?` (${Math.round(100*c.w/(c.w+c.l))}%)`:""}, ${c.fg} field goal${c.fg===1?"":"s"} made`;
+/* Recap hero for the season finale: the champion first, then the podium and how they won it. The week itself folds below. */
+function champPanel(C){const co=C.champs.length>1,c=C.champs[0];const pl=n=>n===1?"":"s";
+  let h=`<div class="board rcchamp"><p class="rckick">\u{1F3C6} ${esc(C.season)} Season ${co?"Co-Champions":"Champion"}</p><p class="rcname">${esc(champNames(C))}</p>`;
+  h+=`<p class="rcstat">${esc(co?C.champs.map(x=>champLine(x)).filter((v,i,a)=>a.indexOf(v)===i).join(" · "):champLine(c))}</p><p class="rchow">${esc(champHow(C))}</p></div>`;
+  h+=`<div class="panel rcpod"><h2>Final standings</h2><ol>${C.podium.map(p=>`<li class="r${p.rank}"><span class="md" aria-hidden="true">${["\u{1F947}","\u{1F948}","\u{1F949}"][p.rank-1]}</span><span class="pn">${esc(nm(p.pid))}</span><b>${p.pts} pt${pl(p.pts)}</b><span class="note">${p.w}-${p.l} · ${p.fg} FG</span></li>`).join("")}</ol>${C.official?'<p class="note">Season points count each picker\'s worst regular week dropped.</p>':""}</div>`;
+  const F=[];C.champs.forEach((x,i)=>{const n=nm(x.pid).replace(/\.$/,"");const who=co?n+": ":"";
+    F.push(["\u{1F4C8}","Atop the standings",`${who}${C.led[i]===C.weeks?"Wire to wire. 1st after every week of the season.":`1st after ${C.led[i]} of ${C.weeks} weeks${C.since[i]&&C.since[i]!==C.wid?`, and never let go from ${state.weeks[C.since[i]].confChamp?"Conference Champion Week":"Week "+state.weeks[C.since[i]].week} on`:C.since[i]===C.wid?". Took the lead in the final week":""}.`}`,"good"]);
+    F.push(["\u{1F3C5}","Weekly titles",`${who}${C.titles[i]?`${C.titles[i]} weekly title${pl(C.titles[i])} on the way.`:"No weekly title. Won it with steady weeks."}${C.ccWin.includes(x.pid)?" Won Conference Champion Week too.":""}`,""])});
+  if(C.bot){const d=c.pts-C.bot.pts;F.push(["\u{1F916}","vs the Computer",d>0?`Beat the Computer by ${d} point${pl(d)}. The Computer finished ${C.bot.w}-${C.bot.l}.`:d===0?"Dead even with the Computer on points.":`The Computer finished ${-d} point${pl(-d)} ahead. Still the best human in the league.`,d>0?"good":"odd"])}
+  {const sv=C.survivor.filter(s=>C.champs.some(x=>s.pids.includes(x.pid)));if(sv.length)F.push(["\u{1F480}","Survivor too",`Also won Survivor ${sv.map(s=>"Run "+s.n).join(" and ")}.`,"good"])}
+  h+=`<div class="rcgrid rcwhy">${F.map(f=>`<div class="rccard ${f[3]}"><div class="rctag"><span aria-hidden="true">${f[0]}</span> ${esc(f[1])}</div><p>${esc(f[2])}</p></div>`).join("")}</div>`;
+  return h}
 function recapFacts(wid){
   const w=state.weeks[wid];const ps=weekPlayers(wid);const ids=Object.keys(ps);const rs=w.results||{};const out=[];
   const graded=w.games.filter(g=>coverSide(g,rs[g.id]));if(!ids.length||!graded.length)return out;
@@ -3014,17 +3083,21 @@ function renderRecap(){
   let wid=state.recapWeek&&ws.includes(state.recapWeek)?state.recapWeek:ws[ws.length-1];
   const w=state.weeks[wid];const ps=weekPlayers(wid);const win=weekWinners(wid);const rows=Object.keys(ps).map(pid=>({pid,...scoreWeek(w,ps[pid])}));const top=rows.filter(r=>win.includes(r.pid))[0];
   if(wid===ws[ws.length-1]){try{localStorage.setItem("tp-recap-seen-"+state.uid,wid)}catch(e){}engRecap(wid)}
-  const facts=recapFacts(wid);
-  let h=`<div class="board rchero"><h2>Week ${w.week} recap</h2>`;
-  if(win.length&&top)h+=`<p class="rcwin">\u{1F3C6} ${win.map(nm).map(esc).join(" and ")}</p><p class="note">${w.confChamp?(win.length>1?"Shared Conference Champion Week":"Won Conference Champion Week"):(win.length>1?"Shared the week":"Won the week")} with ${top.pts} point${top.pts===1?"":"s"}, ${top.w}-${top.l} ATS.</p>`;
-  h+="</div>";
-  if(ws.length>1)h+=`<p class="rcpick"><label class="note">Week <select id="recapWeek">${[...ws].reverse().map(k=>`<option value="${esc(k)}"${k===wid?" selected":""}>Week ${state.weeks[k].week}</option>`).join("")}</select></label></p>`;
-  h+=yourWeekPanel(wid);
-  h+=facts.length?`<div class="rcgrid">${facts.map(f=>`<div class="rccard ${f.tone}"><div class="rctag">${esc(f.tag)}</div><div class="rctitle">${esc(f.title)}</div><p>${esc(f.body)}</p></div>`).join("")}</div>`:'<p class="note">No picks to talk about this week.</p>';
-  el.innerHTML=h;
+  const facts=recapFacts(wid);const C=champOf(wid);
+  const wkLab=k=>state.weeks[k].confChamp?"Conference Champion Week":"Week "+state.weeks[k].week;
+  const pick=ws.length>1?`<p class="rcpick"><label class="note">Week <select id="recapWeek">${[...ws].reverse().map(k=>`<option value="${esc(k)}"${k===wid?" selected":""}>${esc(wkLab(k))}</option>`).join("")}</select></label></p>`:"";
+  const winH=win.length&&top?`<p class="rcwin">\u{1F3C6} ${win.map(nm).map(esc).join(" and ")}</p><p class="note">${w.confChamp?(win.length>1?"Shared Conference Champion Week":"Won Conference Champion Week"):(win.length>1?"Shared the week":"Won the week")} with ${top.pts} point${top.pts===1?"":"s"}, ${top.w}-${top.l} ATS.</p>`:"";
+  const grid=facts.length?`<div class="rcgrid">${facts.map(f=>`<div class="rccard ${f.tone}"><div class="rctag">${esc(f.tag)}</div><div class="rctitle">${esc(f.title)}</div><p>${esc(f.body)}</p></div>`).join("")}</div>`:'<p class="note">No picks to talk about this week.</p>';
+  let h;
+  if(C){/* Season finale (Dec 6, Benton): crown the champ. The week's own recap folds closed below it. */
+    h=champPanel(C)+pick;
+    const ww=win.length&&top?`: ${win.map(nm).map(x=>x.replace(/\.$/,"")).join(" and ")}, ${top.pts} pt${top.pts===1?"":"s"}`:"";
+    h+=`<div class="panel rcweek" data-fold="ccweek"><h2>Conference Champion Week${esc(ww)}</h2>${yourWeekPanel(wid)}${grid}</div>`}
+  else h=`<div class="board rchero"><h2>${esc(wkLab(wid))} recap</h2>${winH}</div>`+pick+yourWeekPanel(wid)+grid;
+  el.innerHTML=h;if(C)foldify(el);
 }
 window.tpSurv={survEnd,survivorOpen,survNeeded,survWonMap,renderStandings,recapFacts,survRunRaw,survRuns,survRunOf,survRunNow,survivorBoard,survivorGrid,survivorChampions,survivorUsedRun,survConf,botSurv,realStats,careerPanel,renderSurvivor,renderPicks,gmAlive,gmRunFirst,gmRunLast}; /* for the browser test */
-window.tpRecap={awRank,survTag,revealCard,gcExpired,gcSeenBy,refresh,awOpen,gmGameRows,weekFacts,gmDue,gmQueue,gmNext,renderGM,state,showSealed,sealFlip,nearMiss,beltOf,beltTag,hotOf,rankMoves,renderStandings,render,renderCommish,revealLive,recapFacts,renderRecap,currentWeekId,showReveal,seenKey,survivorBoard,survivorGrid,survivorRevived,survivorOpen,renderSurvivor,survNeeded,rivalOf,raceFacts,yourWeek,ironOf,ironSeasons,realStats,renderPicks,missingItems,curWeek,currentWeekId,weekPlayers,coverSide,margin,suRec}; /* for the browser test */
+window.tpRecap={champOf,awRank,survTag,revealCard,gcExpired,gcSeenBy,refresh,awOpen,gmGameRows,weekFacts,gmDue,gmQueue,gmNext,renderGM,state,showSealed,sealFlip,nearMiss,beltOf,beltTag,hotOf,rankMoves,renderStandings,render,renderCommish,revealLive,recapFacts,renderRecap,currentWeekId,showReveal,seenKey,survivorBoard,survivorGrid,survivorRevived,survivorOpen,renderSurvivor,survNeeded,rivalOf,raceFacts,yourWeek,ironOf,ironSeasons,realStats,renderPicks,missingItems,curWeek,currentWeekId,weekPlayers,coverSide,margin,suRec}; /* for the browser test */
 document.addEventListener("change",e=>{if(e.target.id==="recapWeek"){state.recapWeek=e.target.value;renderRecap()}});
 
 /* ---------- payouts ---------- */
