@@ -37,6 +37,10 @@
 .bt.on .sd,.bt.on i{color:var(--flag-ink)}
 .bt.off{opacity:.6}
 .bt.off .nm{text-decoration:line-through}
+.bt:disabled{cursor:default}.bt.on.hit{background:#2e8b4f;color:#fff;box-shadow:0 0 0 2px #2e8b4f}.bt.on.miss{background:#b3261e;color:#fff;box-shadow:0 0 0 2px #b3261e}.bt.on.miss .nm{text-decoration:line-through}
+.bt.on.dead{background:#6b7280;color:#fff;box-shadow:0 0 0 2px #6b7280}.bt.on.dead .nm{text-decoration:line-through}.bt.on.hit .sd,.bt.on.miss .sd,.bt.on.dead .sd,.bt.on.hit i,.bt.on.miss i,.bt.on.dead i{color:#fff}
+.bkres{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 0;border-top:1px solid var(--line)}.bkres>.note:first-child{width:4.5em}.bkres .btn.on{background:var(--flag);color:var(--flag-ink)}
+.bkdead{text-decoration:line-through;color:var(--muted)}.pill.bkoutp{background:#6b7280;color:#fff}
 .bt.tbd{display:flex;align-items:center;justify-content:center;cursor:default;background:rgba(0,0,0,.2);border:1.5px dashed rgba(244,246,242,.55);color:var(--chalk);font-family:var(--cond);font-size:.86rem;letter-spacing:.02em;box-shadow:none}
 .bt:not(.tbd):hover{filter:brightness(.97)}
 .brkchamp{position:absolute;left:0;right:0;top:calc(50% + 54px);background:var(--board);border:1px solid var(--board-line);border-radius:6px;padding:6px 4px;text-align:center;color:var(--board-ink)}
@@ -993,7 +997,7 @@ svg.trend .dot{fill:var(--flag);stroke:var(--ink);stroke-width:1}
     <a href="#survivor" data-v="survivor">Survivor</a>
     <a href="#players" data-v="players">Pickers</a>
     <a href="#rankings" data-v="rankings">Teams</a>
-    <a href="#playoffs" data-v="playoffs">Playoffs</a>
+    <a href="#playoffs" data-v="playoffs" id="poTab">Playoffs</a>
     <a href="#rules" data-v="rules">Rules</a>
     <a href="#profile" data-v="profile">Settings</a>
     <a href="#bowls" data-v="bowls" id="bowlsTab" hidden>Bowl Blitz</a>
@@ -1100,6 +1104,14 @@ svg.trend .dot{fill:var(--flag);stroke:var(--ink);stroke-width:1}
         <li>Independents count as one conference, so picking Notre Dame burns the Independents.</li>
         <li>Burned teams are grayed out on your sheet. If every team on a week's slate is from a conference you burned, that week is a free pick: any team counts, even one you used.</li>
       </ul></details>
+      <details id="bracketRule"><summary class="rh">Playoff bracket</summary>
+      <ul>
+        <li>The committee's 12 team field is set. On the Playoffs tab, pick the winner of all 11 games, straight up, and the total points in the title game. It has its own standings.</li>
+        <li>One lock: Friday, December 18, at 6:45 PM CT, 15 minutes before the first game. Your bracket saves as you tap and you can change it until then. Every bracket shows after the lock.</li>
+        <li>Rounds score 1, 2, 4, and 8, from the first round through the title game. A perfect bracket is 28. The top four seeds have byes, so they earn no first round points.</li>
+        <li>Nobody re-picks. A pick on a team that is already out scores 0.</li>
+        <li>Most points wins. Tiebreaker: the closest guess of the title game total. Exact ties share. The winner gets a CFP win on their career stats.</li>
+      </ul></details>
       <details id="contests"><summary class="rh">Contests still to come</summary>
       <p class="note">This is the plan. It can change until each contest opens. 2026 has no prizes in any contest.</p>
       <h3 class="rh">Army-Navy</h3>
@@ -1116,13 +1128,6 @@ svg.trend .dot{fill:var(--flag);stroke:var(--ink);stroke-width:1}
         <li>One lock covers the contest: Tuesday, December 15, before the first kickoff. Lines are set once after December 6. A void game scores for nobody and cannot be replaced after the lock.</li>
         <li>Tiebreaker: everyone guesses the total points in one fixed bowl, picked or not. It is the bowl with the highest ranked AP teams.</li>
         <li>The Computer takes its 10 biggest edges, shows with no rank, and cannot win. Its picks stay hidden until the lock.</li>
-      </ul>
-      <h3 class="rh">CFP bracket</h3>
-      <ul>
-        <li>Fill out one full 12 team bracket, straight up, before the first game on Friday, December 18. It has its own standings. The real field is set Sunday, December 6.</li>
-        <li>Rounds score 1, 2, 4, and 8, from the first round through the title game. A perfect bracket is 28. The top four seeds have byes, so they earn no first round points.</li>
-        <li>Nobody re-picks. A pick on a team that is already out scores 0. Tiebreaker: total points in the title game.</li>
-        <li>The Playoffs tab is for fun until then, and nothing there counts.</li>
       </ul>
       <h3 class="rh">Survivor in 2027</h3>
       <ul>
@@ -1337,7 +1342,7 @@ function applyState(S){
   const names={};S.players.forEach(p=>names[p.id]=p.name||p.invited||"Picker");
   Object.assign(state,{db:true,user:{profiles:async ids=>{const o={};ids.forEach(id=>o[id]={name:names[id]||""});return o}},
     uid:S.me.id,isOwner:!!S.me.isCommish,canWrite:true,names,config:S.config,weeks:S.weeks,reveals:S.reveals,roster:S.roster,pickedIn:S.pickedIn||[],classOf:S.classOf||{},
-    myPicks:S.myPicks,rankings:S.rankings,history:S.history||{},log:S.log||[],logins:S.logins||null,sheetCount:S.sheetCount||{},sheetStatus:S.sheetStatus||{},engage:S.engage||null,auto:S.auto||null,upcoming:S.upcoming||null,preview:S.preview||null,sheetsIn:S.sheetsIn||[],awards:S.awards||null,gmCards:S.gmCards||[],groupme:S.groupme||{posted:{}}});
+    myPicks:S.myPicks,rankings:S.rankings,history:S.history||{},log:S.log||[],logins:S.logins||null,sheetCount:S.sheetCount||{},sheetStatus:S.sheetStatus||{},engage:S.engage||null,auto:S.auto||null,upcoming:S.upcoming||null,preview:S.preview||null,sheetsIn:S.sheetsIn||[],awards:S.awards||null,bracket:S.bracket||null,gmCards:S.gmCards||[],groupme:S.groupme||{posted:{}}});
   $("#commishTab").hidden=!state.isOwner;$("#bowlsTab").hidden=!state.isOwner;$("#anTab").hidden=!state.isOwner;$("#awTab").hidden=!state.awards;$("#gmTab").hidden=!state.isOwner;$("#demoTab").hidden=!state.isOwner;requestAnimationFrame(tabsEdge);
   syncDraft();
 }
@@ -2150,9 +2155,12 @@ window.tpBoard={boardOn,sbFromBoard,sbFromSlate,sbSort}; /* for the browser test
 /* GroupMe tab (commissioner only). One announcement at a time on the weekly rhythm: Preview, Picks live, Last call, Locked, Final and recap.
    Each card is drawn on a canvas as a 1080 px PNG (gmDraw), so the screen shows exactly the image that gets saved, shared, or copied.
    Posted marks save on the server in kv groupme (admin action gmPosted), so every device agrees. */
-const GM_KINDS={aw:["Award Watch","now, before the lock"],awr:["Award Watch last call","Monday, lock day"],awl:["Award Watch locked","after the Monday 10 PM lock"],pv:["Preview","Mon"],live:["Picks live","Wed 6 PM"],fri:["Set your lineup","Fri"],last:["Last call","Sat morning"],lock:["Locked","Sat 10:15 AM"],final:["Final and recap","Sunday"]};
+const GM_KINDS={bk:["Playoff bracket open","now, before the Dec 18 lock"],bkr:["Bracket last call","lock day"],bkl:["Bracket locked","after the lock"],aw:["Award Watch","now, before the lock"],awr:["Award Watch last call","Monday, lock day"],awl:["Award Watch locked","after the Monday 10 PM lock"],pv:["Preview","Mon"],live:["Picks live","Wed 6 PM"],fri:["Set your lineup","Fri"],last:["Last call","Sat morning"],lock:["Locked","Sat 10:15 AM"],final:["Final and recap","Sunday"]};
 /* Best time to post each card (Nov 12 timing plan): when this crowd has the phone out. Same times every week trains people to expect them. */
-const GM_BEST={awr:["Mon 12:15 PM","Lock day. Post it with the recap at lunch, which leaves the afternoon and evening before the 10 PM lock."],
+const GM_BEST={bk:["Mon 12:15 PM","Lunch the day after Selection Sunday, while the field is the talk of the week. Gives 11 days before the lock."],
+  bkr:["Fri 12:15 PM","Lunch on lock day, which leaves the afternoon before the 6:45 PM lock."],
+  bkl:["Fri, at the lock","Right as Indiana and BYU kick off, when everyone wants to see the brackets."],
+  awr:["Mon 12:15 PM","Lock day. Post it with the recap at lunch, which leaves the afternoon and evening before the 10 PM lock."],
   awl:["Tue 12:15 PM","Lunch the day most awards cut to three finalists, so the picks and the cut land together."],
   aw:["Thu 12:15 PM","A one-off. Lunch on a quiet day, so it does not share Wednesday night with Picks live. Gives four days before the Monday 10 PM lock."],
   pv:["Mon 12:15 PM","Lunch break, the one weekday slot most people check their phone. Optional: skip it most weeks."],
@@ -2195,6 +2203,11 @@ function gmQueue(){
   {const A=AWD();if(A){const lk=Date.parse(A.lock),t=NOW(),open=t<lk,won=Object.keys(A.res||{}).length>0;
     const one=(kind,ready,stale)=>{const key=`${kind}:${A.season}`;return {key,kind,wid:null,wk:null,ready:!!ready&&!stale,stale:!!stale,at:posted[key]||null,label:GM_KINDS[kind][0],when:GM_KINDS[kind][1],sk:!!gmSkipped()[key]}};
     out.unshift(one("aw",open,!open),one("awr",open&&t>=lk-22*3600e3,!open),one("awl",!open,won))}}
+  /* Playoff bracket one-offs (item 2, Dec 6): the opener (ready until the lock), lock day last call, and the locked card
+     (ready after the lock until the first result is in). Listed first. */
+  {const K=BKD();if(K){const lk=Date.parse(K.lock),t=NOW(),open=t<lk,first=Object.keys(K.res||{}).length>0;
+    const one=(kind,ready,stale)=>{const key=`${kind}:${K.season}`;return {key,kind,wid:null,wk:null,ready:!!ready&&!stale,stale:!!stale,at:posted[key]||null,label:GM_KINDS[kind][0],when:GM_KINDS[kind][1],sk:!!gmSkipped()[key]}};
+    out.unshift(one("bk",open,!open),one("bkr",open&&gmDayGap(t,lk)===0,!open),one("bkl",!open,first))}}
   if(up)for(const k of ["live","fri","last","lock","final"])out.push({key:`${k}:${up.wid}`,kind:k,wid:up.wid,wk:up.wk,ready:false,stale:false,ahead:true,at:null,label:GM_KINDS[k][0],when:GM_KINDS[k][1],sk:false});
   return out}
 /* Prototype tabs (Bowl Blitz, Army-Navy) get no action dot for now (Benton, Nov 12). Set true to bring it back. */
@@ -2203,11 +2216,12 @@ const PROTO_DOT=false;
    Wed: Picks live. Sat: Last call, then Locked once the lock passes. Sun: Final and recap. The optional Monday Preview never lights it. */
 const GM_DAY={live:3,fri:5,last:6,lock:6,final:0};
 function gmDue(now=NOW()){const d=new Date(now).toLocaleString("en-US",{timeZone:TZ,weekday:"short"});const dow=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].indexOf(d);
-  return gmQueue().some(x=>x.ready&&!x.at&&(gmDayOf(x)===dow||/^aw/.test(x.kind)))}
+  return gmQueue().some(x=>x.ready&&!x.at&&(gmDayOf(x)===dow||/^(aw|bk)/.test(x.kind)))}
 function gmNext(){const Q=gmQueue().filter(x=>!x.ahead);return Q.find(x=>x.ready&&!x.at)||Q.find(x=>!x.stale&&!x.at)||{ready:false}}
 /* Special contests coming up soon, for the Friday reminder (Benton, Nov 19: remind them of any contest outside the standard picks).
    Only real contests that are open and lock within 10 days. Add Army-Navy, Bowl Blitz, and the CFP bracket here once they are real. */
-function gmSoon(now=NOW()){const out=[];const A=AWD();
+function gmSoon(now=NOW()){const out=[];const A=AWD();const K=BKD();
+  if(K&&bkOpen(now)&&Date.parse(K.lock)-now<=10*864e5)out.push({ic:"🏈",label:"Playoff bracket",text:`Pick all 11 games on the Playoffs tab. ${K.n} in so far. Locks ${kick(K.lock)}.`});
   if(A&&awOpen()&&Date.parse(A.lock)-now<=10*864e5)out.push({ic:"🏆",label:"Award Watch",text:`Pick ${A.list.length} award winners on the Awards tab. ${A.n} in so far. Locks ${kick(A.lock)}.`});
   return out}
 /* Whole days between two moments, by the Central calendar. */
@@ -2253,6 +2267,25 @@ function gmFun(it,w){const strip=x=>String(x).replace(/\.$/,"");
 function gmModel(it){
   const w=state.weeks[it.wid];const M={league:(state.config&&state.config.name)||"Tator's Picks",kick:`Week ${it.wk}`,title:"",sub:"",rows:[],games:[],foot:""};
   const row=(ic,label,text,tone)=>M.rows.push({ic,label,text,tone});
+  if(it.kind==="bk"||it.kind==="bkr"||it.kind==="bkl"){const K=BKD(),act=gmActive(),seed=n=>`${n} ${K.field[n-1]}`;
+    if(it.kind==="bk"){M.kick="New contest · Playoff bracket";M.title="The bracket is open";M.sub=`Lock: ${kick(K.lock)}`;M.confetti=true;
+      row("🏈","The field is set",`1 ${K.field[0]}, 2 ${K.field[1]}, 3 ${K.field[2]}, and 4 ${K.field[3]} have byes. Round 1 is Dec 18 and 19.`,"gold");
+      row("📝","Pick every game","All 11 games, straight up, plus the title game total. It saves as you tap.","blue");
+      row("📈","Scoring","Rounds score 1, 2, 4, and 8. A perfect bracket is 28. No re-picks.","purple");
+      row("⏰","One lock",`${kick(K.lock)}, 15 minutes before ${seed(9)} at ${seed(8)}.`,"red");
+      M.games=[["Fri Dec 18",9,8],["Sat Dec 19",12,5],["Sat Dec 19",10,7],["Sat Dec 19",11,6]].map(([d,a,h])=>({away:K.field[a-1],ar:a,ac:teamLook(K.field[a-1]).c1,home:K.field[h-1],hr:h,hc:teamLook(K.field[h-1]).c1,at:"at",line:d}));
+      M.foot="Playoffs tab in the app 👉";return M}
+    if(it.kind==="bkr"){const left=act.length-K.n;M.kick="Playoff bracket · Last call";M.title="Last call";M.sub=`Lock: ${kick(K.lock)}`;
+      row("📝","In so far",`${K.n} of ${act.length} pickers. ${left>0?`${left} still out.`:"Everyone is in!"}`,"gold");
+      row("🎯","Don't forget","The title game total breaks ties. A bracket with picks missing scores 0 on those games.","red");
+      row("📈","Scoring","Rounds score 1, 2, 4, and 8. A perfect bracket is 28.","purple");
+      M.foot="Playoffs tab in the app 👉";return M}
+    const P=Object.values(K.picks||{}),cnt={};P.forEach(d=>{const c=d.picks&&d.picks.t;if(c)cnt[c]=(cnt[c]||0)+1});const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]);
+    M.kick="Playoff bracket · Locked";M.title="Brackets are locked";M.sub=`${P.length} bracket${P.length===1?"":"s"} in. Every pick is public now.`;
+    if(top.length)row("🏆","Most picked champion",top.slice(0,3).map(([s,n])=>`${seed(+s)}: ${n} of ${P.length}`).join("\n"),"gold");
+    {const lone=top.filter(([,n])=>n===1).map(([s])=>K.field[s-1]);if(lone.length)row("🐺","Lone wolf champions",lone.join(", "),"purple")}
+    row("📅","What's next","Quarterfinals Dec 30 and Jan 1. Semifinals Jan 14 and 15. Title game Jan 25.","blue");
+    M.foot="Every bracket is on the Playoffs tab 👉";return M}
   if(it.kind==="awr"){const A=AWD(),act=gmActive();
     M.kick="Award Watch · Last call";M.title="Last call";M.sub=`Lock: ${kick(A.lock)}`;
     row("📝","In so far",`${A.n} of ${act.length} pickers. ${act.length-A.n>0?`${act.length-A.n} still out.`:"Everyone is in!"}`,"gold");
@@ -2496,7 +2529,7 @@ function render(){
     if(state.preview){$("#weekLine").textContent=`Week ${state.preview.week} preview · Picks are not open yet`;setB("Preview","plain")}
     else if(state.upcoming){$("#weekLine").textContent=`Week ${state.upcoming.week} slate drops soon.${lf?" Week "+lf.week+" is final.":""}`;setB("Slate coming","plain")}
     else{$("#weekLine").textContent=lf?`Week ${lf.week} is final. The next slate drops Tuesday.`:"The first slate drops Tuesday.";setB("Off week","plain")}}
-  if(state.view==="picks"){renderPicks();if(state.preview)$("#v-picks").insertAdjacentHTML("afterbegin",previewPanel());const cw=curWeek();const ban=isRookie()||(cw&&(cw.status==="open"||cw.status==="draft"))?"":recapBanner();if(ban)$("#v-picks").insertAdjacentHTML("afterbegin",ban);const ab=awBanner();if(ab)$("#v-picks").insertAdjacentHTML("afterbegin",ab)}
+  if(state.view==="picks"){renderPicks();if(state.preview)$("#v-picks").insertAdjacentHTML("afterbegin",previewPanel());const cw=curWeek();const ban=isRookie()||(cw&&(cw.status==="open"||cw.status==="draft"))?"":recapBanner();if(ban)$("#v-picks").insertAdjacentHTML("afterbegin",ban);const ab=awBanner();if(ab)$("#v-picks").insertAdjacentHTML("afterbegin",ab);const kb=bkBanner();if(kb)$("#v-picks").insertAdjacentHTML("afterbegin",kb)}
   if(state.view==="picks"){const rk=$("#rookie");if(rk&&rk.parentNode.firstElementChild!==rk)rk.parentNode.prepend(rk)}
   /* Scoreboard tab (item 48): shows from the lock until the week goes final. The dot shows while one of our games is live. */
   {const on=boardOn();$("#sbTab").hidden=!on;$("#sbTab").classList.toggle("hot",on&&boardLive());
@@ -2511,6 +2544,7 @@ function render(){
   if(state.isOwner){bwState();$("#bowlsTab").classList.toggle("hot",PROTO_DOT&&!bwDone());anState();$("#anTab").classList.toggle("hot",PROTO_DOT&&!anDone())}
   /* Picks gets the action dot while a week is open and this login has no saved sheet. */
   $("#awTab").classList.toggle("hot",awOpen()&&!awDone());
+  $("#poTab").classList.toggle("hot",bkOpen()&&!bkDone());
   $("#picksTab").classList.toggle("hot",!!(state.db&&w&&w.status==="open"&&!(state.sheetsIn||[]).includes(state.uid)));
   if(state.view==="bowls")renderBowls();
   if(state.view==="armynavy")renderAN();
@@ -2893,6 +2927,8 @@ function gcMark(keys){const S=gcSeen();keys.forEach(k=>S.add(k));const a=[...S].
 function gcExpired(c,now=NOW()){if(now-Date.parse(c.at)>8*864e5)return true;const W=state.weeks||{},w=W[c.wid];
   switch(c.kind){
     case "aw":case "awr":return !awOpen();
+    case "bk":case "bkr":return !bkOpen();
+    case "bkl":return !BKD()||Object.keys(BKD().res||{}).length>0;
     case "awl":return !AWD()||Object.keys(AWD().res||{}).length>0;
     case "pv":return !!w&&w.status!=="draft";
     case "live":case "fri":case "last":return !w||w.status!=="open"||pastDeadline(w);
@@ -3168,10 +3204,6 @@ const BRK=[{id:"f1",r:0,a:9,b:8},{id:"f2",r:0,a:12,b:5},{id:"f3",r:0,a:10,b:7},{
   {id:"q1",r:1,a:"f1",b:1},{id:"q2",r:1,a:4,b:"f2"},{id:"q3",r:1,a:"f3",b:2},{id:"q4",r:1,a:3,b:"f4"},
   {id:"s1",r:2,a:"q1",b:"q2"},{id:"s2",r:2,a:"q3",b:"q4"},{id:"t",r:3,a:"s1",b:"s2"}];
 const BRKR=[{t:"First round",s:"First rd",d:"Dec 18 and 19",p:1},{t:"Quarterfinals",s:"Quarters",d:"Dec 30 and Jan 1",p:2},{t:"Semifinals",s:"Semis",d:"Jan 14 and 15",p:4},{t:"Title game",s:"Title",d:"Jan 25, Las Vegas",p:8}];
-const brkKey=()=>"tp-bracket-"+(state.uid||"me");
-function brkLoad(sig){const blank={sig,picks:{},tb:"",swaps:{}};if(state.brk&&state.brk.sig===sig)return state.brk;let v=null;try{v=JSON.parse(localStorage.getItem(brkKey())||"null")}catch(e){}
-  return state.brk=v&&v.sig===sig?{sig,picks:v.picks||{},tb:v.tb||"",swaps:v.swaps||{}}:blank}
-function brkSave(){try{localStorage.setItem(brkKey(),JSON.stringify(state.brk))}catch(e){}}
 const brkSide=(v,picks)=>typeof v==="number"?v:picks[v]||null;
 /* Picking a new winner clears later picks that had the old winner moving on. */
 function brkPick(picks,id,seed){const P={...picks};if(P[id]===seed)delete P[id];else P[id]=seed;
@@ -3186,12 +3218,45 @@ function g6PickH(conf,R){const est=g6Estimate(conf,R.ap,R.power&&R.power.sp).sli
 document.addEventListener("change",async e=>{const x=e.target.closest&&e.target.closest("#g6Pick");if(!x)return;
   const r=await api("/api/admin",{action:"config",cfpG6:x.value||"",logAction:"Set the Group of Six playoff pick",logDetail:x.value||"Auto"});if(r.ok){state.config={...state.config,cfpG6:x.value?{season:state.config.season,team:x.value}:null};renderBracket(true)}});
 function brkApplySwaps(F,B,info){return {...F,seeds:F.seeds.map(t=>{const x=B.swaps[t.seed];if(!x||x===t.team)return t;const i=info[x]||{};return {...t,team:x,rank:i.rank||null,record:i.record||"",how:"Your swap"}})}}
+/* CFP bracket, the real contest (item 2, Dec 6, 2026, Benton: "open up playoffs for picks"). The committee's field and every
+   picker's bracket live on the server (state.bracket from bracketView). One bracket per picker, one lock (Fri Dec 18, 6:45 PM CT,
+   15 minutes before the first game). Rounds score 1, 2, 4, 8 (perfect 28). A pick on a team already out scores 0; nobody re-picks.
+   Tiebreaker: title game total. The commissioner enters each winner after the lock. */
+const BKD=()=>state.bracket||null;
+function bkOpen(now=NOW()){const K=BKD();return !!K&&now<Date.parse(K.lock)}
+function bkMine(){const K=BKD();return state.bkMine||(K&&K.mine)||{picks:{}}}
+function bkDone(){const m=bkMine();return Object.keys(m.picks||{}).length===BRK.length&&Number.isInteger(m.tb)}
+const BK_PTS=[1,2,4,8];
+/* Seeds that lost a game with a result in. */
+function bkOut(res){const out=new Set();BRK.forEach(g=>{const w=res[g.id];if(!w)return;[brkSide(g.a,res),brkSide(g.b,res)].forEach(s=>{if(s&&s!==w)out.add(s)})});return out}
+function bkScore(d,res){let p=0;BRK.forEach(g=>{if(res[g.id]&&d.picks&&d.picks[g.id]===res[g.id])p+=BK_PTS[g.r]});return p}
+/* Most points still reachable: points so far plus every open game whose picked team is still alive. */
+function bkMax(d,res){const out=bkOut(res);let p=bkScore(d,res);BRK.forEach(g=>{const s=d.picks&&d.picks[g.id];if(!res[g.id]&&s&&!out.has(s))p+=BK_PTS[g.r]});return p}
+/* Standings once locked: points, then the smaller tiebreaker miss once the title total is in, then most points still possible. Ties share. */
+function bkRank(K){const P=K.picks||{},res=K.res||{},ans=K.tbAns;
+  const rows=Object.entries(P).filter(([p])=>!removed().includes(p)).map(([pid,d])=>({pid,d,pts:bkScore(d,res),max:bkMax(d,res),tb:Number.isInteger(d.tb)?d.tb:null,miss:ans==null?null:Math.abs((Number.isInteger(d.tb)?d.tb:0)-ans)}));
+  rows.sort((a,b)=>b.pts-a.pts||(ans==null?0:a.miss-b.miss)||b.max-a.max||nm(a.pid).localeCompare(nm(b.pid)));
+  rows.forEach((r,i)=>{const p=rows[i-1];r.rk=p&&p.pts===r.pts&&(ans==null||p.miss===r.miss)&&(ans!=null||p.max===r.max)?p.rk:i+1});return rows}
+function bkField(K){const R=state.rankings||{},info={};((R.ats&&R.ats.teams)||[]).forEach(t=>{info[canon(t.team)]={record:t.su||""}});
+  ((R.cfp&&R.cfp.teams)||[]).forEach(t=>{const n=canon(t.team);info[n]={rank:t.rank,record:t.record||(info[n]||{}).record||""}});
+  return {seeds:K.field.map((team,i)=>({team,seed:i+1,rank:(info[team]||{}).rank||null,record:(info[team]||{}).record||""}))}}
+let BK_T=null,BK_SEQ=0;
+function bkSave(){clearTimeout(BK_T);BK_T=setTimeout(async()=>{const seq=++BK_SEQ;const m=bkMine();
+  const r=await api("/api/picks",{bracket:{picks:m.picks,tb:Number.isInteger(m.tb)?m.tb:""}});
+  if(seq!==BK_SEQ)return;
+  if(r&&r.ok){const K=BKD();if(K)K.mine=r.bracket;state.bkMine=null;const s=$("#bkSaved");if(s)s.textContent="Saved.";$("#poTab").classList.toggle("hot",bkOpen()&&!bkDone())}
+  else{toast((r&&r.error)||"Your bracket did not save. Try again.");state.bkMine=null;refresh()}},400)}
+function bkBanner(){const K=BKD();if(!K||!bkOpen())return "";const m=bkMine(),n=Object.keys(m.picks||{}).length,lk=esc(kick(K.lock));
+  const t=bkDone()?`Your playoff bracket is in. Change it until ${lk}.`:`Playoff bracket: pick all 11 games and the title game total. ${n?`${n} of 11 picked. `:""}Locks ${lk}.`;
+  return `<a class="awban${bkDone()?"":" due"}" href="#playoffs"><span aria-hidden="true">🏈</span><span>${t}</span><span aria-hidden="true">›</span></a>`}
 function brkHolder(v){return typeof v==="number"?`${v}`:v[0]==="f"?(()=>{const g=BRK.find(x=>x.id===v);return `${g.a} v ${g.b} winner`})():v[0]==="q"?"Quarterfinal winner":"Semifinal winner"}
+/* B: {picks, res, lock (read only), out (seeds knocked out)}. */
 function brkSlot(F,B,g,v){const seed=brkSide(v,B.picks);if(!seed)return `<div class="bt tbd">${esc(brkHolder(v))}</div>`;
   const t=F.seeds[seed-1];if(!t)return `<div class="bt tbd">Seed ${seed} open</div>`;
-  const L=teamLook(t.team),pick=B.picks[g.id],on=pick===seed,off=!!pick&&!on,other=brkSide(v===g.a?g.b:g.a,B.picks);
+  const L=teamLook(t.team),pick=B.picks[g.id],on=pick===seed,off=!!pick&&!on,other=brkSide(v===g.a?g.b:g.a,B.picks),res=(B.res||{})[g.id];
   const tag=g.r===0&&other&&seed<other?"<i>Home</i>":g.r===1&&typeof v==="number"?"<i>Bye</i>":"";
-  return `<button type="button" class="bt${on?" on":""}${off?" off":""}" data-bg="${g.id}" data-bs="${seed}" aria-pressed="${on}" style="--tc:${esc(L.c1)}"><b class="sd">${seed}</b>${tChip(t.team)}<span class="nm">${esc(t.team)}${tag}</span></button>`}
+  const st=on&&res?(res===seed?" hit":" miss"):on&&B.out&&B.out.has(seed)?" dead":"";
+  return `<button type="button" class="bt${on?" on":""}${off?" off":""}${st}" data-bg="${g.id}" data-bs="${seed}" aria-pressed="${on}"${B.lock?" disabled":""} style="--tc:${esc(L.c1)}"><b class="sd">${seed}</b>${tChip(t.team)}<span class="nm">${esc(t.team)}${tag}</span></button>`}
 function brkGame(F,B,id,stub){const g=BRK.find(x=>x.id===id);const champ=id==="t"&&B.picks.t?F.seeds[B.picks.t-1]:null;
   return `<div class="brkgame${stub?" stub":""}">${brkSlot(F,B,g,g.a)}${brkSlot(F,B,g,g.b)}${id==="t"?`<div class="brkchamp"><span>Champion</span><b>${champ?esc(champ.team):"Your pick"}</b></div>`:""}</div>`}
 const brkHead=r=>{const R=BRKR[r];return `<div class="brkcolh">${R.t}<span>${R.d} · <b>${R.p} pt${R.p>1?"s":""}</b></span></div>`};
@@ -3201,52 +3266,64 @@ function brkTrees(F,B){const P=(ids,j,st)=>brkPairOf(F,B,ids,j,st);
   const one=[brkCol(0,P(["f1","f2"],0,1)+P(["f3","f4"],0,1)),brkCol(1,P(["q1","q2"],1)+P(["q3","q4"],1)),brkCol(2,P(["s1","s2"],1)),brkCol(3,P(["t"],0))].join("");
   const two=[brkCol(0,P(["f1","f2"],0,1)),brkCol(1,P(["q1","q2"],1)),brkCol(2,P(["s1"],0,1)),brkCol(3,P(["t"],0)),brkCol(2,P(["s2"],0,1),1),brkCol(1,P(["q3","q4"],1),1),brkCol(0,P(["f3","f4"],0,1),1)].join("");
   return `<div class="brknarrow"><div class="brkturf" id="brkScroll"><div class="brktree">${one}</div></div></div><div class="brkwide"><div class="brkturf"><div class="brktree">${two}</div></div></div>`}
+/* Commissioner results, after the lock: tap each game's winner; enter the title game total once it is final. */
+function bkResultsH(F,K){const res=K.res||{};
+  const rows=BRK.map(g=>{const a=brkSide(g.a,res),b=brkSide(g.b,res),R=BRKR[g.r];
+    const btn=s=>s?`<button type="button" class="btn sm${res[g.id]===s?" on":""}" data-bkres="${g.id}" data-bkw="${s}" aria-pressed="${res[g.id]===s}">${s} ${esc(F.seeds[s-1].team)}</button>`:`<span class="note">${esc(brkHolder(g[a?"b":"a"]))}</span>`;
+    return `<div class="bkres"><span class="note">${R.s}</span>${btn(a)}${btn(b)}${res[g.id]?`<button type="button" class="btn sm" data-bkres="${g.id}" data-bkw="">Clear</button>`:""}</div>`}).join("");
+  return `<div class="panel" style="margin-top:12px"><h2>Results</h2><p class="note">Commissioner only. Tap the winner of each game as it ends. A changed winner clears later results that no longer fit. Every change shows in the public log.</p>${rows}
+    <div class="brkgo" style="margin-top:8px"><label>Title game total<input id="bkTbAns" type="number" min="0" max="${K.tbMax}" inputmode="numeric" value="${K.tbAns??""}"></label><button type="button" class="btn sm" data-bktbans>Save total</button></div></div>`}
+function bkStandingsH(F,K){const rows=bkRank(K);if(!rows.length)return '<p class="note">No brackets were in at the lock.</p>';const done=BRK.every(g=>(K.res||{})[g.id]);const ch=(K.champs||{})[K.season]||[];
+  return `${ch.length?`<p class="rcwin" style="text-align:center">\u{1F3C6} ${ch.map(nm).map(esc).join(" and ")} ${ch.length>1?"share":"wins"} the ${esc(K.season)} playoff bracket</p>`:""}<div class="tablewrap"><table class="bwt bkst"><thead><tr><th>#</th><th>Picker</th><th class="n">Pts</th><th class="n">Max</th><th>Champion pick</th><th class="n">TB</th></tr></thead><tbody>${rows.map(r=>{const c=r.d.picks&&r.d.picks.t;const cOut=c&&bkOut(K.res||{}).has(c);
+    return `<tr class="${r.pid===state.uid?"me":""}"><td class="n">${r.rk}</td><td>${chip(r.pid)}${esc(nm(r.pid))}</td><td class="n">${r.pts}</td><td class="n">${r.max}</td><td${cOut?' class="bkdead"':""}>${c?esc(F.seeds[c-1].team):"–"}</td><td class="n">${r.tb??"–"}${K.tbAns!=null?` <span class="note">(${r.miss} off)</span>`:""}</td></tr>`}).join("")}</tbody></table></div>
+    <p class="note">Max is the most points still possible: points so far plus every game left whose picked team is still alive. ${done?"":"Ties on points stand until the title game total is in."}</p>`}
 function renderBracket(force){const el=$("#v-playoffs"),ae=document.activeElement;
-  if(!force&&ae&&(ae.id==="brkTb"||(ae.tagName==="SELECT"&&el.contains(ae))))return;
-  const R=state.rankings||{},conf={},info={};
-  ((R.ats&&R.ats.teams)||[]).forEach(t=>{const n=canon(t.team);conf[n]=t.conf||"";info[n]={record:t.su||""}});
-  ((R.cfp&&R.cfp.teams)||[]).forEach(t=>{const n=canon(t.team);info[n]={rank:t.rank,record:t.record||(info[n]||{}).record||""}});
-  const head=`<div class="brktop"><h2>Playoff Bracket</h2><span class="brkproto">For fun · Not the real field</span></div>`;
-  if(!R.cfp||!(R.cfp.teams||[]).length){el.innerHTML=`<div class="panel">${head}<p class="note">${state.isOwner?"No CFP rankings are saved yet. Tap Refresh rankings in Commish.":"The CFP rankings are not in yet. Check back soon."}</p></div>`;return}
-  const F0=cfpField(R.cfp,conf,cfpOpt(R)),B=brkLoad(F0.seeds.map(t=>t.team).join("|")),F=brkApplySwaps(F0,B,info);
+  if(!force&&ae&&(ae.id==="brkTb"||ae.id==="bkTbAns"||(ae.tagName==="SELECT"&&el.contains(ae))))return;
+  const K=BKD();
+  if(!K){el.innerHTML='<div class="panel"><h2>Playoff Bracket</h2><p class="note">The bracket is loading.</p></div>';return}
+  const F=bkField(K),open=bkOpen(),res=K.res||{},out=bkOut(res);
+  const ids=Object.keys(K.picks||{});const view=!open&&state.bkView&&(K.picks||{})[state.bkView]?state.bkView:null;
+  const mine=open?bkMine():(view?K.picks[view]:(K.picks||{})[state.uid]||bkMine());
+  const B={picks:mine.picks||{},res,lock:!open,out};
   const scroll=$("#brkScroll"),left=scroll?scroll.scrollLeft:0;
-  const made=BRK.filter(g=>B.picks[g.id]).length,nSwap=Object.keys(B.swaps).length;
+  const made=BRK.filter(g=>B.picks[g.id]).length,done=BRK.every(g=>res[g.id]);
+  const pill=open?`Locks ${esc(kick(K.lock))}`:done&&K.tbAns!=null?"Final":"Locked";
   const rounds=BRKR.map((x,r)=>{const all=BRK.filter(g=>g.r===r),n=all.filter(g=>B.picks[g.id]).length;return `<button type="button" data-brkgo="${r}"${n===all.length?' class="done"':""}>${x.s}<span>${n} of ${all.length}</span></button>`}).join("");
-  const rows=F.seeds.map(t=>`<tr><td class="num">${t.seed}</td><td class="tmc">${tChip(t.team)}<span>${esc(t.team)}</span></td><td class="num">${t.unranked||!t.rank?"NR":t.rank}</td><td class="num">${esc(t.record)}</td><td>${esc(t.how)}${t.seed<=4?' <span class="pill">Bye</span>':""}</td></tr>`).join("");
-  const all=Object.keys(info).sort((a,b)=>a.localeCompare(b));
-  const swapRows=F.seeds.map(t=>`<div class="brkswap">${`<b class="sd">${t.seed}</b>`}${tChip(t.team)}<select data-brkseed="${t.seed}" aria-label="Team for seed ${t.seed}">${all.map(n=>`<option${n===t.team?" selected":""}>${esc(n)}</option>`).join("")}</select></div>`).join("");
-  const backBtn=nSwap?`<button type="button" class="btn sm" data-brkreset>Back to the current field</button>`:"";
-  el.innerHTML=`<div class="panel">${head}<p class="note"><b>Just for fun. Nothing here counts.</b> This shows the field if the season ended today, from the CFP rankings of ${esc(R.cfp.asOf||"this week")}. The real field is set Sun Dec 6. Tap the winner of each game, or swap in any team you like. Your bracket stays on this device, and nobody else sees it.</p>
-    <p class="note" style="margin-top:6px">For now, the highest ranked team in each conference counts as its champion.</p>
-    ${nSwap?`<p class="brkwarn">You swapped ${nSwap} seed${nSwap===1?"":"s"}, so this is your own field.</p>`:""}
-    ${F0.g6x?`<p class="note">No Group of Six team is in the committee's top 25 this week. ${esc(F0.g6x.team)} holds that bid here${F0.g6x.est?" as the app's estimate: the Group of Six team with the best average of its AP poll spot and SP+ rank. The committee may pick a different team.":", the team the committee is expected to pick."}</p>`:""}
-    ${state.isOwner?F0.problems.map(x=>`<p class="brkwarn">${esc(x)}</p>`).join(""):""}
-    ${state.isOwner?g6PickH(conf,R):""}</div>
+  const rows=F.seeds.map(t=>`<tr><td class="num">${t.seed}</td><td class="tmc">${tChip(t.team)}<span>${esc(t.team)}</span></td><td class="num">${t.rank||"NR"}</td><td class="num">${esc(t.record)}</td><td>${t.seed<=4?'<span class="pill">Bye</span>':t.seed<=8?"Hosts round 1":"Road, round 1"}${out.has(t.seed)?' <span class="pill bkoutp">Out</span>':""}</td></tr>`).join("");
+  const who=!open&&ids.length?`<div class="bar"><label class="note">Bracket <select id="bkWho">${[state.uid,...ids.filter(p=>p!==state.uid)].filter(p=>(K.picks||{})[p]).map(p=>`<option value="${esc(p)}"${p===(view||state.uid)?" selected":""}>${esc(p===state.uid?"Mine":nm(p))}</option>`).join("")}</select></label></div>`:"";
+  const head=`<div class="brktop"><h2>Playoff Bracket</h2><span class="brkproto">${pill}</span></div>`;
+  const intro=open?`<p class="note"><b>The ${esc(K.season)} field is set.</b> Pick the winner of all 11 games and the title game total. Your bracket saves as you tap, and you can change it until the lock. Nobody sees anyone else's bracket until then.</p><p class="note" style="margin-top:6px">${K.n} picker${K.n===1?"":"s"} in so far.</p>`
+    :`<p class="note">Locked ${esc(kick(K.lock))}. Every bracket is public now. Green is a right pick, red a wrong one, and gray a team already knocked out.</p>`;
+  const entered=state.isOwner&&open&&K.entered?`<p class="note" style="margin-top:6px"><b>In so far (commissioner only):</b> ${Object.entries(K.entered).map(([p,n])=>`${esc(nm(p))} ${n>=12?"✓":`${n} of 12`}`).join(", ")||"none yet"}.</p>`:"";
+  el.innerHTML=`<div class="panel">${head}${intro}${entered}${who}</div>
     <div class="brkrounds" aria-label="Rounds">${rounds}</div>${brkTrees(F,B)}
-    <div class="panel" style="margin-top:12px"><div class="brkgo"><label>Title game total points<input id="brkTb" type="number" min="0" max="200" inputmode="numeric" value="${esc(B.tb)}"></label><div class="bar"><button type="button" class="btn sm" data-brkchalk>Fill with higher seeds</button><button type="button" class="btn sm" data-brkclear>Clear</button></div></div>
-    <p class="note" style="margin-top:8px"><b id="brkMade">${made} of 11 picked.</b> Nothing here counts. The points show the plan for the real contest: rounds score 1, 2, 4, and 8, for a perfect 28. A pick on a team that is already out scores 0, and nobody re-picks.</p></div>
-    <div class="panel" id="brkFieldPanel" style="margin-top:12px"><div class="brktop"><h2>The field</h2><button type="button" class="btn sm" data-brkswapmode aria-pressed="${!!state.brkSwap}">${state.brkSwap?"Done":"Swap teams"}</button></div>
-    ${state.brkSwap?`<p class="note">Pick any FBS team for a seed. Pick a team already in the field and the two trade seeds. Your picks stay on their seeds.</p><div class="brkswaps">${swapRows}</div>`:`<div class="tablewrap"><table class="brkfield"><thead><tr><th>Seed</th><th>Team</th><th>CFP</th><th>Rec</th><th>How in</th></tr></thead><tbody>${rows}</tbody></table></div>`}
-    ${backBtn?`<div class="bar" style="margin-top:8px">${backBtn}</div>`:""}
-    ${F.firstOut&&!nSwap?`<p class="note" style="margin-top:6px">First team out: ${esc(F.firstOut.team)}, No. ${F.firstOut.rank}.</p>`:""}
-    <details class="rules"><summary class="rh">How the real field is set</summary><ul class="note"><li>Automatic bids: the ACC, Big Ten, Big 12, and SEC champions, plus the highest ranked Group of Six team.</li><li>Notre Dame is in with a top 12 finish.</li><li>The next highest ranked teams fill the field to 12.</li><li>Seeds follow the committee's rank. The four highest ranked teams get byes, champions or not.</li><li>Seeds 5 to 8 host the first round. There is no reseeding, and no change to avoid a rematch.</li></ul></details></div>`;
+    <div class="panel" style="margin-top:12px"><div class="brkgo"><label>Title game total points<input id="brkTb" type="number" min="0" max="${K.tbMax}" inputmode="numeric" value="${esc(mine.tb??"")}"${open?"":" disabled"}></label>${open?`<div class="bar"><button type="button" class="btn sm" data-brkchalk>Fill with higher seeds</button><button type="button" class="btn sm" data-brkclear>Clear</button></div>`:""}</div>
+    <p class="note" style="margin-top:8px"><b id="brkMade">${made} of 11 picked${Number.isInteger(mine.tb)?", tiebreaker in":""}.</b> ${open?'<span id="bkSaved"></span> ':""}Rounds score 1, 2, 4, and 8, for a perfect 28. A pick on a team already out scores 0, and nobody re-picks. Tiebreaker: total points in the title game.</p></div>
+    ${!open?`<div class="panel" style="margin-top:12px"><h2>Standings</h2>${bkStandingsH(F,K)}</div>`:""}
+    ${state.isOwner&&!open?bkResultsH(F,K):""}
+    <div class="panel" id="brkFieldPanel" style="margin-top:12px"><div class="brktop"><h2>The field</h2></div>
+    <div class="tablewrap"><table class="brkfield"><thead><tr><th>Seed</th><th>Team</th><th>CFP</th><th>Rec</th><th>Round 1</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <details class="rules"><summary class="rh">How the field was set</summary><ul class="note"><li>Automatic bids: the ACC, Big Ten, Big 12, and SEC champions, plus the highest ranked Group of Six team.</li><li>The next highest ranked teams fill the field to 12.</li><li>Seeds follow the committee's rank. The four highest ranked teams get byes, champions or not.</li><li>Seeds 5 to 8 host the first round, Dec 18 and 19. There is no reseeding.</li><li>Quarterfinals Dec 30 and Jan 1, semifinals Jan 14 and 15, title game Mon Jan 25 in Las Vegas.</li></ul></details></div>`;
   const sc=$("#brkScroll");if(sc)sc.scrollLeft=left}
 function brkToRound(r,smooth){const sc=$("#brkScroll");if(!sc)return;const c=sc.querySelector(`[data-brkr="${r}"]`);if(c)sc.scrollTo({left:c.offsetLeft-12,behavior:smooth?"smooth":"auto"})}
-document.addEventListener("click",e=>{if(state.view!=="playoffs"||!state.brk)return;
-  const t=e.target.closest("[data-bg]");
-  if(t){const id=t.dataset.bg,g=BRK.find(x=>x.id===id),peers=BRK.filter(x=>x.r===g.r),was=peers.every(x=>state.brk.picks[x.id]);
-    state.brk.picks=brkPick(state.brk.picks,id,Number(t.dataset.bs));brkSave();renderBracket(true);
-    if(!was&&g.r<3&&peers.every(x=>state.brk.picks[x.id])&&matchMedia("(max-width:699px)").matches)brkToRound(g.r+1,true);return}
+function bkSet(m){state.bkMine=m;renderBracket(true);bkSave()}
+document.addEventListener("click",async e=>{if(state.view!=="playoffs"||!BKD())return;
+  const rb=e.target.closest("[data-bkres]");
+  if(rb){const r=await api("/api/admin",{action:"bracket",g:rb.dataset.bkres,winner:rb.dataset.bkw});if(r.ok)refresh();else toast(r.error||"That did not save.");return}
+  if(e.target.closest("[data-bktbans]")){const v=$("#bkTbAns").value;const r=await api("/api/admin",{action:"bracket",tb:v});if(r.ok){toast("Saved.","info");refresh()}else toast(r.error||"That did not save.");return}
   const go=e.target.closest("[data-brkgo]");if(go){brkToRound(Number(go.dataset.brkgo),true);return}
-  if(e.target.closest("[data-brkclear]")){state.brk.picks={};state.brk.tb="";brkSave();renderBracket(true);return}
-  if(e.target.closest("[data-brkswapmode]")){state.brkSwap=!state.brkSwap;renderBracket(true);return}
-  if(e.target.closest("[data-brkreset]")){state.brk.swaps={};brkSave();renderBracket(true);return}
-  if(e.target.closest("[data-brkchalk]")){const P={};BRK.forEach(g=>{P[g.id]=Math.min(brkSide(g.a,P),brkSide(g.b,P))});state.brk.picks=P;brkSave();renderBracket(true)}});
-document.addEventListener("change",e=>{const x=e.target.closest&&e.target.closest("[data-brkseed]");if(!x||!state.brk)return;
-  const R=state.rankings||{},conf={};((R.ats&&R.ats.teams)||[]).forEach(t=>{conf[canon(t.team)]=t.conf||""});
-  state.brk.swaps=brkSwapTeams(cfpField(R.cfp,conf,cfpOpt(R)).seeds.map(t=>t.team),state.brk.swaps,Number(x.dataset.brkseed),x.value);brkSave();x.blur();renderBracket(true)});
-document.addEventListener("input",e=>{if(e.target.id==="brkTb"&&state.brk){state.brk.tb=e.target.value;brkSave()}});
-window.tpBracket={cfpField,brkPick,brkSwapTeams};
+  if(!bkOpen())return;
+  const t=e.target.closest("[data-bg]");
+  if(t){const m=bkMine(),id=t.dataset.bg,g=BRK.find(x=>x.id===id),peers=BRK.filter(x=>x.r===g.r),was=peers.every(x=>(m.picks||{})[x.id]);
+    const P=brkPick(m.picks||{},id,Number(t.dataset.bs));bkSet({...m,picks:P});
+    if(!was&&g.r<3&&peers.every(x=>P[x.id])&&matchMedia("(max-width:699px)").matches)brkToRound(g.r+1,true);return}
+  if(e.target.closest("[data-brkclear]")){bkSet({picks:{}});return}
+  if(e.target.closest("[data-brkchalk]")){const P={};BRK.forEach(g=>{P[g.id]=Math.min(brkSide(g.a,P),brkSide(g.b,P))});bkSet({...bkMine(),picks:P})}});
+document.addEventListener("input",e=>{if(e.target.id!=="brkTb"||!bkOpen())return;const v=e.target.value.replace(/\D/g,"").slice(0,3);const n=v===""?null:Math.min(Number(v),BKD().tbMax);
+  const m={...bkMine()};if(n==null)delete m.tb;else m.tb=n;state.bkMine=m;const s=$("#brkMade");if(s)s.textContent=`${Object.keys(m.picks||{}).length} of 11 picked${n!=null?", tiebreaker in":""}.`;bkSave()});
+document.addEventListener("change",e=>{if(e.target.id!=="bkWho")return;state.bkView=e.target.value===state.uid?null:e.target.value;e.target.blur();renderBracket(true)});
+window.tpBracket={cfpField,brkPick,brkSwapTeams,bkScore,bkMax,bkRank,bkOut,bkBanner,bkOpen,bkDone};
+
 
 /* ---------- rival, what you need, your week ---------- */
 function priorWeeks(wid){const w=state.weeks[wid];return countedWeeks().filter(k=>k<wid&&state.weeks[k].season===w.season)}
@@ -3946,7 +4023,7 @@ function renderPlayers(){
 /* Past picks, career wins, personal insights, and Beat the close. Every panel reads a data object D,
    so each panel can be tested with any data. The Computer gets no history here. */
 function realStats(){const cfg=state.config||{};return {wids:countedWeeks(),week:k=>state.weeks[k],players:k=>weekPlayers(k),closing:state.closing||{},
-  done:s=>seasonOver(s),survivor:s=>s===cfg.season?survRuns().map(r=>survivorChampions(r)).filter(l=>l.length):[],bowl:()=>[],cfp:()=>[],armynavy:()=>[],award:s=>((state.awards&&state.awards.champs)||{})[s]||[]}}
+  done:s=>seasonOver(s),survivor:s=>s===cfg.season?survRuns().map(r=>survivorChampions(r)).filter(l=>l.length):[],bowl:()=>[],cfp:s=>((state.bracket&&state.bracket.champs)||{})[s]||[],armynavy:()=>[],award:s=>((state.awards&&state.awards.champs)||{})[s]||[]}}
 /* Champions of one run: everyone alive after the run's last week, else the last ones out. Each run is its own career win (Benton, Nov 15). */
 function survivorChampions(run=survRunNow()){const e=survEnd(run);if(e)return [e.pid];const G=survivorGrid(run);if(!G||!G.weeks.length)return [];const last=state.weeks[G.weeks[G.weeks.length-1]];if(last.status!=="final"||!survivorFinalWeek(last.id))return [];
   const rows=G.rows.filter(r=>r.pid!==BOT);const alive=rows.filter(r=>r.alive);if(alive.length)return alive.map(r=>r.pid);const lw=Math.max(...rows.map(r=>r.outWeek||0));return rows.filter(r=>r.outWeek===lw).map(r=>r.pid)}

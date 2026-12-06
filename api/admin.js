@@ -7,6 +7,7 @@ import { getConfig, validateWeek, effectiveStatus, getWeek, putWeek, saveDraft, 
 import { runJob, dismissFlag, clearLiveFlags, liveCfg, LIVE_LIMITS, JOB_NAMES, testBackups, pollCheck, withJobLock } from "../lib/auto.js";
 import { captureRobo } from "../lib/robo.js";
 import { AW_LIST, AW_TB_MAX, awardCfg, awardLock, saveAwardChamps } from "../lib/awards.js";
+import { BK_GAMES, BK_TB_MAX, bracketCfg, saveBracketChamps } from "../lib/bracket.js";
 
 const BY = "Commissioner";
 
@@ -319,10 +320,47 @@ async function act(res, me, b) {
         await addLog(BY, w ? "Entered an Award Watch winner" : "Cleared an Award Watch winner", w ? `${a.n}: ${w}` : a.n);
         return send(res, 200, { ok: true });
       }
+      case "bracket": {
+        // CFP bracket (item 2): move the lock (no button), or after the lock enter or clear a game's winner (by seed)
+        // or the title game total. Each change recounts the champions and logs publicly.
+        const cfg = await bracketCfg();
+        const kv = (await getKv("bracket", null)) || {};
+        const save = async () => { await setKv("bracket", { ...kv, res: cfg.res, tb: cfg.tb, champs: cfg.champs, lock: kv.lock }); };
+        if (b.lock) {
+          if (!Number.isFinite(Date.parse(b.lock))) return fail(res, 400, "Give the lock as a date and time.");
+          kv.lock = new Date(b.lock).toISOString();
+          await setKv("bracket", kv);
+          await addLog(BY, "Moved the playoff bracket lock", kv.lock);
+          return send(res, 200, { ok: true });
+        }
+        if (Date.now() < Date.parse(cfg.lock)) return fail(res, 409, "Results go in after the bracket locks.");
+        if ("tb" in b) {
+          const n = b.tb == null || b.tb === "" ? null : Number(b.tb);
+          if (n != null && (!Number.isInteger(n) || n < 0 || n > BK_TB_MAX)) return fail(res, 400, `Give the title game total as a whole number from 0 to ${BK_TB_MAX}.`);
+          if (n == null) delete cfg.tb; else cfg.tb = n;
+          await saveBracketChamps(cfg);
+          await save();
+          await addLog(BY, n == null ? "Cleared the title game total" : "Entered the title game total", n == null ? "" : `${n} points`);
+          return send(res, 200, { ok: true });
+        }
+        const g = BK_GAMES.find((x) => x.id === b.g);
+        if (!g) return fail(res, 400, "Unknown playoff game.");
+        cfg.res = { ...(cfg.res || {}) };
+        const sideOf = (v) => (typeof v === "number" ? v : cfg.res[v] || null);
+        const w = b.winner == null || b.winner === "" ? null : Number(b.winner);
+        if (w != null && w !== sideOf(g.a) && w !== sideOf(g.b)) return fail(res, 400, "That team is not in this game.");
+        if (w == null) delete cfg.res[g.id]; else cfg.res[g.id] = w;
+        // A changed winner clears later results that no longer fit.
+        for (const x of BK_GAMES) if (cfg.res[x.id] && ![sideOf(x.a), sideOf(x.b)].includes(cfg.res[x.id])) delete cfg.res[x.id];
+        await saveBracketChamps(cfg);
+        await save();
+        await addLog(BY, w == null ? "Cleared a playoff result" : "Entered a playoff result", w == null ? g.id : `${cfg.field[w - 1]} won (${g.id})`);
+        return send(res, 200, { ok: true });
+      }
       case "gmPosted": {
         // GroupMe tab: mark an announcement posted, or undo it. Private to the commissioner, so no public log entry.
         const key = String(b.key || "");
-        if (!(/^(pv|live|fri|last|lock|final):\d{4}-w\d{1,2}$/.test(key) || /^aw[rl]?:\d{4}$/.test(key))) return fail(res, 400, "Unknown post.");
+        if (!(/^(pv|live|fri|last|lock|final):\d{4}-w\d{1,2}$/.test(key) || /^aw[rl]?:\d{4}$/.test(key) || /^bk[rl]?:\d{4}$/.test(key))) return fail(res, 400, "Unknown post.");
         const gm = await getKv("groupme", { posted: {} });
         gm.posted = gm.posted || {};
         gm.skipped = gm.skipped || {};

@@ -3,6 +3,7 @@ import { q, one } from "../lib/db.js";
 import { readBody, send, fail, currentPlayer } from "../lib/http.js";
 import { getConfig, effectiveStatus, checkSheet, saveNote } from "../lib/league.js";
 import { saveAwardPicks } from "../lib/awards.js";
+import { saveBracket } from "../lib/bracket.js";
 
 export default async function handler(req, res) {
   try {
@@ -16,6 +17,12 @@ export default async function handler(req, res) {
       const r = await saveAwardPicks(me, b.awards);
       if (r.error) return fail(res, r.status, r.error);
       return send(res, 200, { ok: true, awards: r.data });
+    }
+    // CFP bracket (item 2): its own sheet, its own lock.
+    if (b.bracket) {
+      const r = await saveBracket(me, b.bracket);
+      if (r.error) return fail(res, r.status, r.error);
+      return send(res, 200, { ok: true, bracket: r.data });
     }
     const row = await one("select data from weeks where id = $1", [b.weekId]);
     if (!row) return fail(res, 404, "That week does not exist.");

@@ -8,6 +8,9 @@ const { chromium } = require("playwright");
 const PORT = 3222;
 const BASE = `http://localhost:${PORT}`;
 const { server, pg } = await startServer(PORT);
+// The playoff bracket stays hidden until its own tests, so the older GroupMe and Picks tests see the league as before.
+await pg.query("create table if not exists kv (key text primary key, value jsonb not null)");
+await pg.query(`insert into kv (key, value) values ('bracket', '{"off":true}'::jsonb) on conflict (key) do update set value = excluded.value`);
 const results = [];
 const check = (name, ok, extra = "") => { results.push([ok ? "PASS" : "FAIL", name, extra]); if (!ok) process.exitCode = 1; };
 
@@ -834,7 +837,7 @@ function sampleStats(){if(sampleStats.D)return sampleStats.D;let seed=11;const r
   check("the calculator stops at 13 weeks and 4 runs", (await m.getAttribute("#payWeeks", "max")) === "13" && (await m.getAttribute("#payRuns", "max")) === "4");
   const contests = await m.$eval("#contests", (e) => e.textContent);
   check("Conference Champion Week moved out of Contests still to come and into the live rules (item 1)", !/<h3[^>]*>Conference Champion Week/.test(await m.$eval("#contests", (e) => e.innerHTML)) && /every FBS conference title game/.test(await m.$eval("#v-rules", (e) => e.textContent)));
-  check("the Rules page lists every planned contest", ["Army-Navy", "Bowl challenge", "CFP bracket", "Survivor in 2027"].every((x) => contests.includes(x)) && !contests.includes("Second Survivor run"));
+  check("the Rules page lists every planned contest", ["Army-Navy", "Bowl challenge", "Survivor in 2027"].every((x) => contests.includes(x)) && !contests.includes("CFP bracket") && !contests.includes("Second Survivor run"));
   { const sv = await m.$eval("#v-rules", (e) => e.textContent);
     check("the live Survivor rules explain Run 2's conference lock in plain words", /Run 2 twist, the conference lock/.test(sv) && /whole conference/.test(sv) && /Notre Dame burns the Independents/.test(sv) && /free pick/.test(sv)); }
   await m.click('[data-paybuy="25"]'); pay = await payTxt();
@@ -1534,22 +1537,27 @@ function sampleStats(){if(sampleStats.D)return sampleStats.D;let seed=11;const r
   await pg.query("update kv set value = $1::jsonb where key = 'rankings'", [JSON.stringify({ ...rk, cfp: { asOf: "Nov 3, 2026", teams: cfp25 }, ats: { teams: Object.entries(cfpConf).map(([team, conf]) => ({ team, conf, su: "7-1", ats: "4-4-0" })) } })]);
   await m.reload(); await m.waitForSelector("#app:not([hidden])");
   check("pickers see the Playoffs tab", (await m.textContent("nav.tabs")).includes("Playoffs") && !(await m.textContent("nav.tabs")).includes("Bracket"));
+  await pg.query("delete from kv where key = 'bracket'");
+  await c.evaluate((l) => fetch("/api/admin", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "bracket", lock: l }) }), new Date(Date.now() + 5 * 864e5).toISOString());
+  await m.reload(); await m.waitForSelector("#app:not([hidden])");
   await m.click('nav.tabs a[data-v="playoffs"]'); await m.waitForSelector("#v-playoffs .brkfield");
   const playTxt = await m.textContent("#v-playoffs");
-  check("Playoffs says it is for fun and not the real field", playTxt.includes("Not the real field") && playTxt.includes("Nothing here counts") && playTxt.includes("Sun Dec 6"));
+  check("Playoffs is the real contest: the field is set, with no for fun wording", playTxt.includes("field is set") && !/Nothing here counts|Not the real field|for fun/i.test(playTxt) && playTxt.includes("Locks"), playTxt.slice(0, 300));
+  check("the field is the committee's 12, Georgia first and Boise State twelfth", (await m.locator("#v-playoffs .brkfield tbody tr").count()) === 12 && (await m.textContent("#v-playoffs .brkfield tbody tr:first-child")).includes("Georgia") && (await m.textContent("#v-playoffs .brkfield tbody tr:last-child")).includes("Boise State"));
   await m.click('.brknarrow [data-bg="f1"][data-bs="9"]');
   check("a picker can tap a winner", (await m.locator('.brknarrow [data-bg="q1"][data-bs="9"]').count()) === 1);
   const swaps = await m.evaluate(() => { const { brkSwapTeams } = window.tpBracket; const r = ["A", "B", "C"]; const one = brkSwapTeams(r, {}, 1, "Z"); const trade = brkSwapTeams(r, {}, 1, "C"); const back = brkSwapTeams(r, one, 1, "A"); return JSON.stringify([one, trade, back]); });
   check("swap math: replace, trade seeds, and undo", swaps === '[{"1":"Z"},{"1":"C","3":"A"},{}]', swaps);
-  await m.click("[data-brkswapmode]"); await m.selectOption('[data-brkseed="5"]', "LSU"); await m.waitForTimeout(100);
-  check("a swapped team takes the seed in the bracket", (await m.textContent('.brknarrow [data-bg="f2"][data-bs="5"]')).includes("LSU"));
-  check("the picker sees that the field is their own", (await m.textContent("#v-playoffs")).includes("this is your own field"));
-  await m.click("[data-brkswapmode]");
-  check("a swap shows in the field table", (await m.textContent(".brkfield")).includes("Your swap"));
-  await m.reload(); await m.waitForSelector("#v-playoffs .brkfield");
-  check("a swap stays after a reload", (await m.textContent('.brknarrow [data-bg="f2"][data-bs="5"]')).includes("LSU"));
-  await m.click("[data-brkreset]");
-  check("Back to the current field undoes swaps", (await m.textContent('.brknarrow [data-bg="f2"][data-bs="5"]')).includes("Alabama"));
+  check("the Playoffs tab has no Swap teams button now that the field is set", (await m.locator("[data-brkswapmode]").count()) === 0);
+  await m.waitForTimeout(900);
+  const mSaved = await m.evaluate(() => fetch("/api/state").then((r) => r.json()).then((d) => d.bracket.mine));
+  check("a tap saves the bracket on the server", mSaved.picks && mSaved.picks.f1 === 9, JSON.stringify(mSaved));
+  const badBk = await m.evaluate(() => fetch("/api/picks", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ bracket: { picks: { q1: 5 } } }) }).then((r) => r.status));
+  check("a bracket pick on a team not in that game is refused", badBk === 400, String(badBk));
+  await m.evaluate(() => (location.hash = "#picks")); await m.waitForTimeout(300);
+  check("Picks points to the open bracket", /Playoff bracket: pick all 11 games/.test(await m.textContent("#v-picks")));
+  check("the Playoffs tab has a red dot until the bracket is complete", await m.evaluate(() => document.querySelector("#poTab").classList.contains("hot")));
+  await m.evaluate(() => (location.hash = "#playoffs")); await m.waitForSelector("#v-playoffs .brkfield");
   check("Playoffs has no sideways page scroll on a phone", (await m.evaluate(() => document.documentElement.scrollWidth)) <= 390);
   await c.reload(); await c.waitForSelector("#app:not([hidden])");
   await c.evaluate(() => (location.hash = "#playoffs")); await c.waitForSelector("#v-playoffs .brkfield");
@@ -1558,10 +1566,35 @@ function sampleStats(){if(sampleStats.D)return sampleStats.D;let seed=11;const r
   await c.click('.brknarrow [data-bg="f1"][data-bs="9"]');
   check("a first round pick moves the team to the quarterfinal", (await c.locator('.brknarrow [data-bg="q1"][data-bs="9"]').count()) === 1);
   await c.click("[data-brkchalk]");
+  await c.fill("#brkTb", "48");
   check("Fill with higher seeds picks all 11 games", (await c.textContent("#brkMade")).includes("11 of 11"));
-  check("the champion shows on the title game", (await c.textContent(".brknarrow .brkchamp")).includes("Miami"));
+  check("the champion shows on the title game", (await c.textContent(".brknarrow .brkchamp")).includes("Georgia"));
+  await c.waitForTimeout(900);
   await c.reload(); await c.waitForSelector("#v-playoffs .brkfield");
-  check("bracket picks stay after a reload", (await c.textContent("#brkMade")).includes("11 of 11"));
+  check("bracket picks stay after a reload, from the server", (await c.textContent("#brkMade")).includes("11 of 11") && (await c.textContent("#brkMade")).includes("tiebreaker in"));
+  check("the commissioner sees who is in before the lock", /In so far \(commissioner only\)/.test(await c.textContent("#v-playoffs")));
+  {
+    const G = await c.evaluate(() => { const T = window.tpRecap, G = window.tpGM; const Q = T.gmQueue().filter((x) => /^bk/.test(x.kind)).map((x) => x.kind + (x.ready ? "+" : "")); const M = G.gmModel({ kind: "bk", key: "bk:2026" }); const cv = document.createElement("canvas"); return { Q, title: M.title, games: M.games.length, h: Math.ceil(G.gmDraw(cv.getContext("2d"), M, 0)), max: G.GM_MAXH, soon: G.gmSoon(Date.parse(window.tpRecap.state.bracket.lock) - 864e5).map((x) => x.label) }; });
+    check("GroupMe lists the bracket opener as ready, with its card fitting an iPhone screen", G.Q.includes("bk+") && G.title === "The bracket is open" && G.games === 4 && G.h <= G.max, JSON.stringify(G));
+    check("the Friday card reminds pickers of the bracket when it locks within 10 days", G.soon.includes("Playoff bracket"), JSON.stringify(G.soon));
+  }
+  // Lock it, then results and standings.
+  const bkPast = new Date(Date.now() - 60e3).toISOString();
+  const adm0 = (body) => c.evaluate((b) => fetch("/api/admin", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) }).then((r) => r.json().then((j) => ({ s: r.status, j }))), body);
+  const early0 = await adm0({ action: "bracket", g: "f1", winner: 9 });
+  check("results wait for the lock", early0.s === 409, JSON.stringify(early0));
+  await adm0({ action: "bracket", lock: bkPast });
+  const late = await m.evaluate(() => fetch("/api/picks", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ bracket: { picks: { f1: 8 } } }) }).then((r) => r.status));
+  check("the server refuses a bracket save after the lock", late === 423, String(late));
+  const r1 = await adm0({ action: "bracket", g: "f1", winner: 9 }); const rBad = await adm0({ action: "bracket", g: "q1", winner: 5 });
+  check("the commissioner enters a winner; a team not in the game is refused", r1.s === 200 && rBad.s === 400, JSON.stringify([r1, rBad]));
+  await c.reload(); await c.waitForSelector("#v-playoffs .brkfield");
+  const lk = await c.textContent("#v-playoffs");
+  check("after the lock: standings, results, and locked brackets", /Standings/.test(lk) && /Results/.test(lk) && /Locked/.test(lk) && (await c.locator(".brknarrow .bt:disabled").count()) > 0, lk.slice(0, 200));
+  const bkSt = await c.evaluate(() => window.tpBracket.bkRank(window.tpRecap.state.bracket).map((r) => [r.pts, r.max]));
+  check("standings count the right first round pick and the points still possible", bkSt.length >= 1 && bkSt.every(([p, mx]) => mx >= p) && bkSt.some(([p]) => p === 1), JSON.stringify(bkSt));
+  check("a wrong pick shows red after the result", (await c.locator('.brknarrow [data-bg="f1"].on.miss, .brknarrow [data-bg="f1"].on.hit').count()) === 1);
+  await adm0({ action: "bracket", g: "f1", winner: "" }); await adm0({ action: "bracket", lock: new Date(Date.now() + 5 * 864e5).toISOString() });
   check("the bracket has no sideways page scroll on a phone", (await c.evaluate(() => document.documentElement.scrollWidth)) <= 390);
   await c.setViewportSize({ width: 1400, height: 900 }); await c.waitForTimeout(100);
   check("a wide screen shows the two sided bracket", (await c.isVisible(".brkwide")) && !(await c.isVisible(".brknarrow")));
