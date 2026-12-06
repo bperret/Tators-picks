@@ -1231,7 +1231,7 @@ function sampleStats(){if(sampleStats.D)return sampleStats.D;let seed=11;const r
   check("the Army-Navy win shows on the champion's career tile list", await c.evaluate(() => { const D = window.tpRecap.realStats(); return D.armynavy(2026).length === 1; }));
   {
     const G = await c.evaluate(() => { const T = window.tpRecap, G = window.tpGM; const Q = T.gmQueue().filter((x) => /^an/.test(x.kind)).map((x) => x.kind + (x.ready ? "+" : x.stale ? "-" : "")); const M = G.gmModel({ kind: "anf", key: "anf:2026" }); const M0 = G.gmModel({ kind: "an", key: "an:2026" }); const cv = document.createElement("canvas"); return { Q, title: M.title, h: Math.max(G.gmDraw(cv.getContext("2d"), M, 0), G.gmDraw(cv.getContext("2d"), M0, 0)), max: G.GM_MAXH }; });
-    check("GroupMe: the Army-Navy final card is ready once the final is in, and the cards fit an iPhone screen", G.Q.includes("anf+") && G.Q.includes("an-") && /wins Army-Navy|co-winners/.test(G.title) && G.h <= G.max, JSON.stringify(G));
+    check("GroupMe: the Army-Navy final card is ready once the final is in, and the cards fit an iPhone screen", G.Q.includes("anf+") && G.Q.includes("anr-") && !G.Q.some((k) => /^an[+-]?$/.test(k)) && /wins Army-Navy|co-winners/.test(G.title) && G.h <= G.max, JSON.stringify(G));
   }
   check("the Army-Navy tab adds no sideways scroll on a phone", (await c.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)) <= 0);
   await pg.query(`update kv set value = value || '{"off":true}'::jsonb where key = 'armynavy'`);
@@ -1577,6 +1577,8 @@ function sampleStats(){if(sampleStats.D)return sampleStats.D;let seed=11;const r
   const badBk = await m.evaluate(() => fetch("/api/picks", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ bracket: { picks: { q1: 5 } } }) }).then((r) => r.status));
   check("a bracket pick on a team not in that game is refused", badBk === 400, String(badBk));
   await m.evaluate(() => (location.hash = "#picks")); await m.waitForTimeout(300);
+  { const order = await m.evaluate(() => [...document.querySelectorAll("nav.tabs a")].filter((a) => !a.hidden).map((a) => a.dataset.v));
+    check("the contest tabs sit between Picks and Standings, Playoffs first", order.indexOf("playoffs") === order.indexOf("picks") + 1 && order.indexOf("standings") > order.indexOf("playoffs"), order.join()); }
   check("Picks points to the open bracket", /Playoff bracket: pick all 11 games/.test(await m.textContent("#v-picks")));
   check("the Playoffs tab has a red dot until the bracket is complete", await m.evaluate(() => document.querySelector("#poTab").classList.contains("hot")));
   await m.evaluate(() => (location.hash = "#playoffs")); await m.waitForSelector("#v-playoffs .brkfield");
@@ -1597,7 +1599,7 @@ function sampleStats(){if(sampleStats.D)return sampleStats.D;let seed=11;const r
   check("the commissioner sees who is in before the lock", /In so far \(commissioner only\)/.test(await c.textContent("#v-playoffs")));
   {
     const G = await c.evaluate(() => { const T = window.tpRecap, G = window.tpGM; const Q = T.gmQueue().filter((x) => /^bk/.test(x.kind)).map((x) => x.kind + (x.ready ? "+" : "")); const M = G.gmModel({ kind: "bk", key: "bk:2026" }); const cv = document.createElement("canvas"); return { Q, title: M.title, games: M.games.length, h: Math.ceil(G.gmDraw(cv.getContext("2d"), M, 0)), max: G.GM_MAXH, soon: G.gmSoon(Date.parse(window.tpRecap.state.bracket.lock) - 864e5).map((x) => x.label) }; });
-    check("GroupMe lists the bracket opener as ready, with its card fitting an iPhone screen", G.Q.includes("bk+") && G.title === "The bracket is open" && G.games === 4 && G.h <= G.max, JSON.stringify(G));
+    check("GroupMe lists one plain opener for the postseason contests, ready, fitting an iPhone screen", G.Q.includes("bk+") && G.title === "Picks are open" && G.games === 0 && G.h <= G.max, JSON.stringify(G));
     check("the Friday card reminds pickers of the bracket when it locks within 10 days", G.soon.includes("Playoff bracket"), JSON.stringify(G.soon));
   }
   // Lock it, then results and standings.

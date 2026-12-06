@@ -992,17 +992,17 @@ svg.trend .dot{fill:var(--flag);stroke:var(--ink);stroke-width:1}
   <nav class="tabs" aria-label="Sections">
     <a href="#scoreboard" data-v="scoreboard" id="sbTab" hidden>Scoreboard</a>
     <a href="#picks" data-v="picks" id="picksTab">Picks</a>
-    <a href="#standings" data-v="standings">Standings</a>
-    <a href="#recap" data-v="recap">Recap</a>
-    <a href="#survivor" data-v="survivor">Survivor</a>
-    <a href="#players" data-v="players">Pickers</a>
-    <a href="#rankings" data-v="rankings">Teams</a>
     <a href="#playoffs" data-v="playoffs" id="poTab">Playoffs</a>
-    <a href="#rules" data-v="rules">Rules</a>
-    <a href="#profile" data-v="profile">Settings</a>
-    <a href="#bowls" data-v="bowls" id="bowlsTab" hidden>Bowl Blitz</a>
     <a href="#armynavy" data-v="armynavy" id="anTab" hidden>Army-Navy</a>
     <a href="#awards" data-v="awards" id="awTab" hidden>Awards</a>
+    <a href="#bowls" data-v="bowls" id="bowlsTab" hidden>Bowl Blitz</a>
+    <a href="#standings" data-v="standings">Standings</a>
+    <a href="#recap" data-v="recap">Recap</a>
+    <a href="#survivor" data-v="survivor" id="svTab">Survivor</a>
+    <a href="#players" data-v="players">Pickers</a>
+    <a href="#rankings" data-v="rankings">Teams</a>
+    <a href="#rules" data-v="rules">Rules</a>
+    <a href="#profile" data-v="profile">Settings</a>
     <a href="#groupme" data-v="groupme" id="gmTab" hidden>GroupMe</a>
     <a href="#demo" data-v="demo" id="demoTab" hidden>Demo</a>
     <a href="#commish" data-v="commish" id="commishTab" hidden>Commish</a>
@@ -1359,7 +1359,7 @@ function applyState(S){
   Object.assign(state,{db:true,user:{profiles:async ids=>{const o={};ids.forEach(id=>o[id]={name:names[id]||""});return o}},
     uid:S.me.id,isOwner:!!S.me.isCommish,canWrite:true,names,config:S.config,weeks:S.weeks,reveals:S.reveals,roster:S.roster,pickedIn:S.pickedIn||[],classOf:S.classOf||{},
     myPicks:S.myPicks,rankings:S.rankings,history:S.history||{},log:S.log||[],logins:S.logins||null,sheetCount:S.sheetCount||{},sheetStatus:S.sheetStatus||{},engage:S.engage||null,auto:S.auto||null,upcoming:S.upcoming||null,preview:S.preview||null,sheetsIn:S.sheetsIn||[],awards:S.awards||null,bracket:S.bracket||null,armynavy:S.armynavy||null,gmCards:S.gmCards||[],groupme:S.groupme||{posted:{}}});
-  $("#commishTab").hidden=!state.isOwner;$("#bowlsTab").hidden=!state.isOwner;$("#anTab").hidden=!state.armynavy;$("#awTab").hidden=!state.awards;$("#gmTab").hidden=!state.isOwner;$("#demoTab").hidden=!state.isOwner;requestAnimationFrame(tabsEdge);
+  $("#commishTab").hidden=!state.isOwner;$("#svTab").hidden=svHidden();$("#bowlsTab").hidden=!state.isOwner;$("#anTab").hidden=!state.armynavy;$("#awTab").hidden=!state.awards;$("#gmTab").hidden=!state.isOwner;$("#demoTab").hidden=!state.isOwner;requestAnimationFrame(tabsEdge);
   syncDraft();
 }
 async function refresh(quiet){
@@ -1673,7 +1673,7 @@ function tabsIntoView(){const n=document.querySelector("nav.tabs"),a=n&&n.queryS
   if(n.scrollWidth>n.clientWidth){const l=a.offsetLeft-n.offsetLeft,r=l+a.offsetWidth;if(l<n.scrollLeft+44||r>n.scrollLeft+n.clientWidth-44)n.scrollLeft=Math.max(0,l-(n.clientWidth-a.offsetWidth)/2)}tabsEdge()}
 document.addEventListener("scroll",e=>{if(e.target&&e.target.matches&&e.target.matches("nav.tabs"))tabsEdge()},true);
 window.addEventListener("resize",tabsEdge);
-function route(){let v=(location.hash||"#picks").slice(1);if(!VIEWS.includes(v))v="picks";if((v==="commish"||v==="bowls"||v==="groupme"||v==="demo")&&!state.isOwner)v="picks";if(v==="armynavy"&&!state.armynavy)v="picks";if(v==="awards"&&!state.awards)v="picks";if(v==="scoreboard"&&state.db&&!boardOn())v="picks";state.view=v;engNote(v);
+function route(){let v=(location.hash||"#picks").slice(1);if(!VIEWS.includes(v))v="picks";if((v==="commish"||v==="bowls"||v==="groupme"||v==="demo")&&!state.isOwner)v="picks";if(v==="armynavy"&&!state.armynavy)v="picks";if(v==="awards"&&!state.awards)v="picks";if(v==="survivor"&&svHidden())v="picks";if(v==="scoreboard"&&state.db&&!boardOn())v="picks";state.view=v;engNote(v);
   document.querySelectorAll("nav.tabs a").forEach(a=>{if(a.dataset.v===v)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
   tabsIntoView();
   VIEWS.forEach(k=>$("#v-"+k).hidden=k!==v);render();if(state.toTop){state.toTop=false;scrollTo(0,0)}}
@@ -1756,6 +1756,9 @@ function survivorStart(){return state.config&&state.config.survivorStart}
    its Saturday deadline. rule "team": no team twice. rule "conf": each pick burns the team's conference for the rest of the run.
    With no runs saved, one team run lasts to config.survivorEnd (the old setup, and the test server). Same rules as lib/league.js. */
 function survWeekTime(wid){const w=state.weeks[wid];const d=w&&(w.origDeadline||w.deadline);return d?Date.parse(d):NaN}
+/* Survivor is over for the season once every run has ended (Dec 6, Benton: hide it from pickers, no more runs this year). */
+function survOver(now=NOW()){const R=survRuns();return R.length>0&&R.every(r=>r.to&&Date.parse(r.to)<=now)}
+const svHidden=()=>!state.isOwner&&survOver();
 function survRuns(){const c=state.config||{};const r=Array.isArray(c.survivorRuns)&&c.survivorRuns.length?c.survivorRuns:null;return r||[{n:1,from:null,to:c.survivorEnd||null,rule:"team"}]}
 function survRunRaw(wid){const s=survivorStart();if(!s||!wid||wid<s)return null;const t=survWeekTime(wid);if(!Number.isFinite(t))return null;return survRuns().find(r=>(!r.from||t>=Date.parse(r.from))&&(!r.to||t<Date.parse(r.to)))||null}
 /* A run won early (Benton, Nov 29): when a week goes final with one picker left alive, that picker wins the run then. The run's
@@ -2186,13 +2189,13 @@ window.tpBoard={boardOn,sbFromBoard,sbFromSlate,sbSort}; /* for the browser test
 /* GroupMe tab (commissioner only). One announcement at a time on the weekly rhythm: Preview, Picks live, Last call, Locked, Final and recap.
    Each card is drawn on a canvas as a 1080 px PNG (gmDraw), so the screen shows exactly the image that gets saved, shared, or copied.
    Posted marks save on the server in kv groupme (admin action gmPosted), so every device agrees. */
-const GM_KINDS={an:["Army-Navy open","now, before the Sat 1:45 PM lock"],anr:["Army-Navy last call","Fri and Sat before the lock"],anl:["Army-Navy locked","after the lock"],anf:["Army-Navy final","once the final is in"],bk:["Playoff bracket open","now, before the Dec 18 lock"],bkr:["Bracket last call","lock day"],bkl:["Bracket locked","after the lock"],aw:["Award Watch","now, before the lock"],awr:["Award Watch last call","Monday, lock day"],awl:["Award Watch locked","after the Monday 10 PM lock"],pv:["Preview","Mon"],live:["Picks live","Wed 6 PM"],fri:["Set your lineup","Fri"],last:["Last call","Sat morning"],lock:["Locked","Sat 10:15 AM"],final:["Final and recap","Sunday"]};
+const GM_KINDS={an:["Army-Navy open","now, before the Sat 1:45 PM lock"],anr:["Army-Navy last call","Fri and Sat before the lock"],anl:["Army-Navy locked","after the lock"],anf:["Army-Navy final","once the final is in"],bk:["Playoffs and Army-Navy are open","now, before the Army-Navy lock"],bkr:["Bracket last call","lock day"],bkl:["Bracket locked","after the lock"],aw:["Award Watch","now, before the lock"],awr:["Award Watch last call","Monday, lock day"],awl:["Award Watch locked","after the Monday 10 PM lock"],pv:["Preview","Mon"],live:["Picks live","Wed 6 PM"],fri:["Set your lineup","Fri"],last:["Last call","Sat morning"],lock:["Locked","Sat 10:15 AM"],final:["Final and recap","Sunday"]};
 /* Best time to post each card (Nov 12 timing plan): when this crowd has the phone out. Same times every week trains people to expect them. */
 const GM_BEST={an:["Tue 12:15 PM","Lunch the day after the bracket opener, so the two new contests do not share a post. Gives four days before the Saturday lock."],
   anr:["Fri 12:15 PM","Lunch the day before the game. Leaves Friday night and Saturday morning before the 1:45 PM lock."],
   anl:["Sat 1:45 PM, at the lock","Right before the 2 PM kickoff on CBS, when everyone wants to see the calls."],
   anf:["Sun 12:15 PM","With the Award Watch winners, the morning after the game and the Heisman."],
-  bk:["Mon 12:15 PM","Lunch the day after Selection Sunday, while the field is the talk of the week. Gives 11 days before the lock."],
+  bk:["Mon 12:15 PM","Lunch the day after Selection Sunday, while the field is the talk of the week. One post for both contests, five days before the Army-Navy lock."],
   bkr:["Fri 12:15 PM","Lunch on lock day, which leaves the afternoon before the 6:45 PM lock."],
   bkl:["Fri, at the lock","Right as Indiana and BYU kick off, when everyone wants to see the brackets."],
   awr:["Mon 12:15 PM","Lock day. Post it with the recap at lunch, which leaves the afternoon and evening before the 10 PM lock."],
@@ -2242,12 +2245,12 @@ function gmQueue(){
      (from the lock until the final is in), and final (once the final is in). Listed first. */
   {const A=AND();if(A){const lk=Date.parse(A.lock),t=NOW(),open=t<lk,fin=!!(A.res||{}).final;
     const one=(kind,ready,stale)=>{const key=`${kind}:${A.season}`;return {key,kind,wid:null,wk:null,ready:!!ready&&!stale,stale:!!stale,at:posted[key]||null,label:GM_KINDS[kind][0],when:GM_KINDS[kind][1],sk:!!gmSkipped()[key]}};
-    out.unshift(one("an",open,!open),one("anr",open&&gmDayGap(t,lk)<=1,!open),one("anl",!open,fin),one("anf",fin,false))}}
+    out.unshift(one("anr",open&&gmDayGap(t,lk)<=1,!open),one("anl",!open,fin),one("anf",fin,false))}}
   /* Playoff bracket one-offs (item 2, Dec 6): the opener (ready until the lock), lock day last call, and the locked card
      (ready after the lock until the first result is in). Listed first. */
   {const K=BKD();if(K){const lk=Date.parse(K.lock),t=NOW(),open=t<lk,first=Object.keys(K.res||{}).length>0;
     const one=(kind,ready,stale)=>{const key=`${kind}:${K.season}`;return {key,kind,wid:null,wk:null,ready:!!ready&&!stale,stale:!!stale,at:posted[key]||null,label:GM_KINDS[kind][0],when:GM_KINDS[kind][1],sk:!!gmSkipped()[key]}};
-    out.unshift(one("bk",open,!open),one("bkr",open&&gmDayGap(t,lk)===0,!open),one("bkl",!open,first))}}
+    out.unshift(one("bk",open||anOpen(),!open&&!anOpen()),one("bkr",open&&gmDayGap(t,lk)===0,!open),one("bkl",!open,first))}}
   if(up)for(const k of ["live","fri","last","lock","final"])out.push({key:`${k}:${up.wid}`,kind:k,wid:up.wid,wk:up.wk,ready:false,stale:false,ahead:true,at:null,label:GM_KINDS[k][0],when:GM_KINDS[k][1],sk:false});
   return out}
 /* Prototype tabs (Bowl Blitz, Army-Navy) get no action dot for now (Benton, Nov 12). Set true to bring it back. */
@@ -2336,13 +2339,13 @@ function gmModel(it){
     row("📊","The room",`${P.filter(d=>(d.fa>d.fn)===(f[0]>f[1])).length} of ${P.length} called the winner.`,"purple");
     M.foot="Full standings on the Army-Navy tab 👉";return M}
   if(it.kind==="bk"||it.kind==="bkr"||it.kind==="bkl"){const K=BKD(),act=gmActive(),seed=n=>`${n} ${K.field[n-1]}`;
-    if(it.kind==="bk"){M.kick="New contest · Playoff bracket";M.title="The bracket is open";M.sub=`Lock: ${kickD(K.lock)}`;M.confetti=true;
-      row("🏈","The field is set",`1 ${K.field[0]}, 2 ${K.field[1]}, 3 ${K.field[2]}, and 4 ${K.field[3]} have byes. Round 1 is Dec 18 and 19.`,"gold");
-      row("📝","Pick every game","All 11 games, straight up, plus the title game total. It saves as you tap.","blue");
-      row("📈","Scoring","Rounds score 1, 2, 4, and 8. A perfect bracket is 28. No re-picks.","purple");
-      row("⏰","One lock",`${kickD(K.lock)}, 15 minutes before ${seed(9)} at ${seed(8)}.`,"red");
-      M.games=[["Fri Dec 18",9,8],["Sat Dec 19",12,5],["Sat Dec 19",10,7],["Sat Dec 19",11,6]].map(([d,a,h])=>({away:K.field[a-1],ar:a,ac:teamLook(K.field[a-1]).c1,home:K.field[h-1],hr:h,hc:teamLook(K.field[h-1]).c1,at:"at",line:d}));
-      M.foot="Playoffs tab in the app 👉";return M}
+    if(it.kind==="bk"){/* One opener for both postseason contests (Dec 6, Benton: refer to both, and no celebration). */
+      const N=AND();M.kick="Postseason · Two contests open";M.title="Picks are open";M.sub="Playoff bracket and Army-Navy";
+      row("🏈","Playoff bracket",`Pick all 11 games and the title game total on the Playoffs tab. 1 ${K.field[0]}, 2 ${K.field[1]}, 3 ${K.field[2]}, and 4 ${K.field[3]} have byes.`,"blue");
+      row("⏰","Bracket lock",`${kickD(K.lock)}.`,"red");
+      if(N){row("⚓","Army-Navy","Predict the halftime and final score on the Army-Navy tab. Straight up.","blue");row("⏰","Army-Navy lock",`${kickD(N.lock)}.`,"red")}
+      row("📝","How it saves","Both save as you go. Change them any time before each lock.");
+      M.foot="Playoffs and Army-Navy tabs in the app 👉";return M}
     if(it.kind==="bkr"){const left=act.length-K.n;M.kick="Playoff bracket · Last call";M.title="Last call";M.sub=`Lock: ${kickD(K.lock)}`;
       row("📝","In so far",`${K.n} of ${act.length} pickers. ${left>0?`${left} still out.`:"Everyone is in!"}`,"gold");
       row("🎯","Don't forget","The title game total breaks ties. A bracket with picks missing scores 0 on those games.","red");
@@ -2589,7 +2592,7 @@ function render(){
     const rs=w.results||{};const nf=w.games.filter(g=>rs[g.id]&&(rs[g.id].final||rs[g.id].void)).length;
     const win=weekWinners(w.id);
     const wkN=w.confChamp?"Conference Champion Week":`Week ${w.week}`;
-    const line={draft:`${wkN} · Draft, only you can see it`,open:`${wkN} · Picks Lock On ${kick(w.deadline)}`,locked:`${wkN} · Locked · ${nf} of ${w.games.length} final`,final:`${wkN} · Final${win.length?" · "+(win.length>1?"Winners: ":"Winner: ")+win.map(nm).join(", "):""}`}[w.status];
+    const line={draft:`${wkN} · Draft, only you can see it`,open:`${wkN} · Picks Lock On ${kickD(w.deadline)}`,locked:`${wkN} · Locked · ${nf} of ${w.games.length} final`,final:`${wkN} · Final${win.length?" · "+(win.length>1?"Winners: ":"Winner: ")+win.map(nm).join(", "):""}`}[w.status];
     $("#weekLine").textContent=line||`Week ${w.week}`;
     const labels={draft:"Slate draft",open:"Picks open",locked:"Picks locked",final:"Final"};
     setB((labels[w.status]||w.status),{open:"open",final:"final",draft:"plain"}[w.status]);
@@ -2650,7 +2653,7 @@ const GO_TILES=[
   ["playoffs","\u{1F3DF}\uFE0F","Playoffs","Call your bracket","Pick the ship"],
   ["rules","\u{1F4D6}","Rules","Read the rulebook","Before you argue"],
   ["profile","⚙️","Settings","Suit up","Your look, theme, and PIN"]];
-function goTiles(cur){return `<h2 class="gohead">Around the league</h2><nav class="gotiles" aria-label="Other tabs">${GO_TILES.filter(t=>t[0]!==cur).map(([v,ic,tab,head,sub])=>`<a class="gotile" href="#${v}"><span class="goic" aria-hidden="true">${ic}</span><span><b>${tab}</b><strong>${head}</strong><small>${sub}</small></span></a>`).join("")}</nav>`}
+function goTiles(cur){return `<h2 class="gohead">Around the league</h2><nav class="gotiles" aria-label="Other tabs">${GO_TILES.filter(t=>t[0]!==cur&&!(t[0]==="survivor"&&svHidden())).map(([v,ic,tab,head,sub])=>`<a class="gotile" href="#${v}"><span class="goic" aria-hidden="true">${ic}</span><span><b>${tab}</b><strong>${head}</strong><small>${sub}</small></span></a>`).join("")}</nav>`}
 /* render() runs on every poll, so the footer only redraws when the tab changes. */
 /* Tiles on every standing tab (back Nov 18, Benton; Picks only from Nov 12, V10). Never on Commish, GroupMe, Demo, Scoreboard,
    or the contest tabs (Awards, Bowl Blitz, Army-Navy), and no tile links to them. Each tab lists the other 8. */
