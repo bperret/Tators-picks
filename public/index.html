@@ -460,10 +460,13 @@ nav.tabs a.hot::after{content:"";display:inline-block;width:8px;height:8px;borde
 .rctitle{font-weight:700;margin:2px 0}
 .rccard p{margin:0}
 .rcpick{margin:0 0 10px}
-.champic{white-space:nowrap}.champic small{font-family:var(--cond);font-weight:700;font-size:.72em;margin-left:1px;color:#8a6d00}[data-theme="dark"] .champic small{color:#f2c230}
+.champic{white-space:nowrap}.champic small{font-family:var(--cond);font-weight:700;font-size:.72em;margin-left:1px;color:#8a6d00}[data-theme="dark"] .champic small,.board .champic small{color:#f2c230}
 .stats>div.champtile{background:linear-gradient(160deg,#0b0f14,#2a2410);border:2px solid #c9a227;color:#ffd75e}.stats>div.champtile .note,.stats>div.champtile .sub{color:#f2c230}
-table.szt tr.pod1>td{background:rgba(242,194,48,.28)}table.szt tr.pod2>td{background:rgba(170,180,192,.30)}table.szt tr.pod3>td{background:rgba(205,127,50,.24)}
-table.szt tr.pod1 td.pn{font-weight:800}.szt .medal{font-size:1.25rem;line-height:1}
+table.szt tr.pod1{background:rgba(242,194,48,.26)}table.szt tr.pod2{background:rgba(170,180,192,.26)}table.szt tr.pod3{background:rgba(205,127,50,.24)}
+table.szt tr.pod1>td,table.szt tr.pod2>td,table.szt tr.pod3>td{background:transparent}
+table.szt tr.pod1 td.pn{font-weight:800}.szt .medal{font-size:1.15rem;line-height:1}
+.szt td.rkc .medal+.mv{margin-left:2px}
+.champic{display:inline-flex;flex-direction:column;align-items:center;line-height:1;vertical-align:middle}.champic small{font-size:.62em;margin:1px 0 0}
 .rcchamp{margin-bottom:10px;text-align:center;background:linear-gradient(160deg,#0b0f14,#1d1a0c);color:#f7e7a1;border:2px solid #c9a227;padding:18px 14px 16px}
 .rcchamp .rckick{margin:0;font-family:var(--cond);font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:.9rem;color:#f2c230}
 .rcchamp .rcname{margin:8px 0 6px;font-family:var(--display);font-size:2.1rem;line-height:1.15;color:#ffd75e;overflow-wrap:anywhere}
@@ -535,8 +538,10 @@ th.aw,td.aw{min-width:3.6em;padding-left:2px;padding-right:2px;white-space:nowra
   table.stk td.aw{min-width:0}
   table.stk td.aw .marks{max-width:none;flex-wrap:nowrap}
   table.wkt tr{grid-template-columns:2.6em repeat(4,1fr)}
-  table.szt tr{grid-template-columns:2.4em 3.2em repeat(5,1fr)}
-  table.szt td.rkc{grid-row:span 2;align-self:stretch;display:flex;align-items:center;justify-content:flex-end}
+  table.szt tr{grid-template-columns:2.6em 4.2em repeat(5,1fr)}
+  table.szt td.rkc{grid-row:span 2;align-self:stretch;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding-left:2px;padding-right:2px;overflow:visible}
+  table.szt td.rkc .mv{margin-left:0}
+  table.szt td.aw .marks{flex-wrap:wrap;justify-content:flex-start;gap:2px 3px;font-size:.8rem}
   table.szt td.pn{grid-column:2/-1}
   table.szt th:first-child{grid-column:1}
   table.stk tr.me td{background:transparent}
