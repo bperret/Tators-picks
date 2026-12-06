@@ -11,6 +11,7 @@ const { server, pg } = await startServer(PORT);
 // The playoff bracket stays hidden until its own tests, so the older GroupMe and Picks tests see the league as before.
 await pg.query("create table if not exists kv (key text primary key, value jsonb not null)");
 await pg.query(`insert into kv (key, value) values ('bracket', '{"off":true}'::jsonb) on conflict (key) do update set value = excluded.value`);
+await pg.query(`insert into kv (key, value) values ('armynavy', '{"off":true}'::jsonb) on conflict (key) do update set value = excluded.value`);
 const results = [];
 const check = (name, ok, extra = "") => { results.push([ok ? "PASS" : "FAIL", name, extra]); if (!ok) process.exitCode = 1; };
 
@@ -837,7 +838,7 @@ function sampleStats(){if(sampleStats.D)return sampleStats.D;let seed=11;const r
   check("the calculator stops at 13 weeks and 4 runs", (await m.getAttribute("#payWeeks", "max")) === "13" && (await m.getAttribute("#payRuns", "max")) === "4");
   const contests = await m.$eval("#contests", (e) => e.textContent);
   check("Conference Champion Week moved out of Contests still to come and into the live rules (item 1)", !/<h3[^>]*>Conference Champion Week/.test(await m.$eval("#contests", (e) => e.innerHTML)) && /every FBS conference title game/.test(await m.$eval("#v-rules", (e) => e.textContent)));
-  check("the Rules page lists every planned contest", ["Army-Navy", "Bowl challenge", "Survivor in 2027"].every((x) => contests.includes(x)) && !contests.includes("CFP bracket") && !contests.includes("Second Survivor run"));
+  check("the Rules page lists every planned contest", ["Bowl challenge", "Survivor in 2027"].every((x) => contests.includes(x)) && !contests.includes("CFP bracket") && !contests.includes("Army-Navy") && !contests.includes("Second Survivor run"));
   { const sv = await m.$eval("#v-rules", (e) => e.textContent);
     check("the live Survivor rules explain Run 2's conference lock in plain words", /Run 2 twist, the conference lock/.test(sv) && /whole conference/.test(sv) && /Notre Dame burns the Independents/.test(sv) && /free pick/.test(sv)); }
   await m.click('[data-paybuy="25"]'); pay = await payTxt();
@@ -1190,29 +1191,50 @@ function sampleStats(){if(sampleStats.D)return sampleStats.D;let seed=11;const r
   await c.click('[data-bwph="pre"]');
   await c.evaluate(() => (location.hash = "#commish")); await c.waitForTimeout(100);
 
-  // ---- Army-Navy prototype ----
-  check("pickers do not see the Army-Navy tab", await m.isHidden("#anTab"));
+  // ---- Army-Navy, the real contest (item 31, Dec 6) ----
+  await pg.query("delete from kv where key = 'armynavy'");
+  const anAdm = (body) => c.evaluate((b) => fetch("/api/admin", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) }).then((r) => r.json().then((j) => ({ s: r.status, j }))), body);
+  await anAdm({ action: "armynavy", lock: new Date(Date.now() + 3 * 864e5).toISOString() });
+  await m.reload(); await m.waitForSelector("#app:not([hidden])");
+  check("pickers see the Army-Navy tab, with a red dot until their entry is in", !(await m.isHidden("#anTab")) && ((await m.getAttribute("#anTab", "class")) || "").includes("hot"));
+  check("Picks points to Army-Navy while it is open", /Army-Navy: predict the halftime and final score/.test(await m.textContent("#v-picks")));
+  await c.reload(); await c.waitForSelector("#app:not([hidden])");
   await c.evaluate(() => (location.hash = "#armynavy")); await c.waitForSelector("#an-fa");
-  check("the Army-Navy tab has no tiles and no dot while the prototype dot is off", (await c.locator("#goFoot .gotile").count()) === 0 && !((await c.getAttribute("#anTab", "class")) || "").includes("hot"));
-  const anTop = await c.evaluate(() => { const v = document.querySelector("#v-armynavy"); const ps = [...v.querySelectorAll(".anplate p, .anplate h2")].map((x) => x.textContent.trim()); const ids = [...v.querySelectorAll(".anbox")].map((x) => x.id); return { ps, ids, salute: !!v.querySelector(".ansalute"), trad: v.querySelectorAll(".antrad > div").length }; });
-  check("Army-Navy header: helmet, Army-Navy, anchor, then date and place, then straight up, then lock on separate lines", /^\u{1FA96} Army-Navy \u2693$/u.test(anTop.ps[1]) && anTop.ps[2].startsWith("Sat Dec 12") && anTop.ps[2].endsWith("East Rutherford, New Jersey") && anTop.ps[3].startsWith("Straight up") && anTop.ps[4] === "Lock time is not set.", JSON.stringify(anTop.ps));
+  const anTop = await c.evaluate(() => { const v = document.querySelector("#v-armynavy"); const ps = [...v.querySelectorAll(".anplate p, .anplate h2")].map((x) => x.textContent.trim()); const ids = [...v.querySelectorAll(".anform .anbox")].map((x) => x.id); return { ps, ids, salute: !!v.querySelector(".ansalute"), trad: v.querySelectorAll(".antrad > div").length, txt: v.textContent }; });
+  check("Army-Navy header: helmet, Army-Navy, anchor, then date, time, and place, then straight up, then the dated lock", /^\u{1FA96} Army-Navy \u2693$/u.test(anTop.ps[1]) && anTop.ps[2].startsWith("Sat, Dec 12") && anTop.ps[2].endsWith("East Rutherford, New Jersey") && anTop.ps[3].startsWith("Straight up") && /^Lock: \w{3}, \w{3} \d+, /.test(anTop.ps[4]), JSON.stringify(anTop.ps));
+  check("Army-Navy has no prototype wording", !/Prototype|counts for nothing|Only you can see/i.test(anTop.txt));
   check("Army-Navy asks halftime first, then final, Army before Navy", anTop.ids.join() === "an-ha,an-hn,an-fa,an-fn", anTop.ids.join());
   check("Army-Navy has Salute to Service and traditions", anTop.salute && anTop.trad === 6);
   await c.fill("#an-fa", "17"); await c.fill("#an-fn", "17"); await c.fill("#an-ha", "7"); await c.fill("#an-hn", "3");
   check("a tied final is refused", (await c.textContent("#anErr")).includes("no ties"));
   await c.fill("#an-fn", "20"); await c.fill("#an-hn", "24");
   check("a halftime above the final is refused", (await c.textContent("#anErr")).includes("halftime"));
-  await c.fill("#an-hn", "10");
-  check("a full entry reads back and clears the dot", (await c.textContent("#anRead")).includes("Navy wins by 3") && !((await c.getAttribute("#anTab", "class")) || "").includes("hot"));
+  await c.fill("#an-hn", "10"); await c.waitForTimeout(1000);
+  check("a full entry reads back, saves, and clears the dot", (await c.textContent("#anRead")).includes("Navy wins by 3") && /Saved/.test(await c.textContent("#anSaved")) && !((await c.getAttribute("#anTab", "class")) || "").includes("hot"));
   await c.reload(); await c.waitForSelector("#app:not([hidden])"); await c.evaluate(() => (location.hash = "#armynavy")); await c.waitForSelector("#an-fa");
-  check("the Army-Navy entry survives a reload", (await c.inputValue("#an-fn")) === "20");
-  await c.click('[data-anph="final"]');
-  const anT = await c.textContent("#v-armynavy .bwt");
-  check("Army-Navy final ranks by winner, then final, then halftime", anT.includes("You") && anT.includes("The Computer") && (await c.locator("#v-armynavy .bwt tr", { hasText: "The Computer" }).locator("td").first().textContent()) === "—" && (await c.isDisabled("#an-fa")));
-  await c.click('[data-anph="half"]');
-  check("halftime view has no winner yet", (await c.textContent("#v-armynavy")).includes("The final decides it"));
+  check("the Army-Navy entry comes back from the server after a reload", (await c.inputValue("#an-fn")) === "20");
+  const anBad = await m.evaluate(() => fetch("/api/picks", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ armynavy: { ha: 7, hn: 7, fa: 14, fn: 14 } }) }).then((r) => r.status));
+  check("the server refuses a tied final", anBad === 400, String(anBad));
+  await m.evaluate(() => fetch("/api/picks", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ armynavy: { ha: 10, hn: 3, fa: 24, fn: 13 } }) }));
+  const anEarly = await anAdm({ action: "armynavy", final: [17, 20] });
+  check("scores wait for the lock", anEarly.s === 409, JSON.stringify(anEarly));
+  const anLn = await anAdm({ action: "armynavy", line: -3.5, total: 41.5 });
+  check("the commissioner sets the line and total before the lock", anLn.s === 200, JSON.stringify(anLn));
+  await anAdm({ action: "armynavy", lock: new Date(Date.now() - 60e3).toISOString() });
+  const anLate = await m.evaluate(() => fetch("/api/picks", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ armynavy: { ha: 10, hn: 3, fa: 24, fn: 14 } }) }).then((r) => r.status));
+  check("the server refuses an Army-Navy save after the lock", anLate === 423, String(anLate));
+  await anAdm({ action: "armynavy", half: [7, 10] }); await anAdm({ action: "armynavy", final: [17, 20] });
+  await c.reload(); await c.waitForSelector("#app:not([hidden])"); await c.evaluate(() => (location.hash = "#armynavy")); await c.waitForSelector("#v-armynavy .bwt");
+  const anRows = await c.evaluate(() => [...document.querySelectorAll("#v-armynavy .bwt tbody tr")].map((tr) => [...tr.children].map((td) => td.textContent.trim())));
+  const anCh = await c.evaluate(() => window.tpRecap.state.armynavy.champs);
+  check("final standings: the right winner first, the Computer unranked, and the champion saved", anRows.length >= 3 && anRows[0][0] === "1" && anRows.some((r) => r[1].includes("The Computer") && r[0] === "") && (await c.isDisabled("#an-fa")) && Object.values(anCh)[0].length === 1, JSON.stringify([anRows, anCh]));
+  check("the Army-Navy win shows on the champion's career tile list", await c.evaluate(() => { const D = window.tpRecap.realStats(); return D.armynavy(2026).length === 1; }));
+  {
+    const G = await c.evaluate(() => { const T = window.tpRecap, G = window.tpGM; const Q = T.gmQueue().filter((x) => /^an/.test(x.kind)).map((x) => x.kind + (x.ready ? "+" : x.stale ? "-" : "")); const M = G.gmModel({ kind: "anf", key: "anf:2026" }); const M0 = G.gmModel({ kind: "an", key: "an:2026" }); const cv = document.createElement("canvas"); return { Q, title: M.title, h: Math.max(G.gmDraw(cv.getContext("2d"), M, 0), G.gmDraw(cv.getContext("2d"), M0, 0)), max: G.GM_MAXH }; });
+    check("GroupMe: the Army-Navy final card is ready once the final is in, and the cards fit an iPhone screen", G.Q.includes("anf+") && G.Q.includes("an-") && /wins Army-Navy|co-winners/.test(G.title) && G.h <= G.max, JSON.stringify(G));
+  }
   check("the Army-Navy tab adds no sideways scroll on a phone", (await c.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)) <= 0);
-  await c.click('[data-anph="pre"]');
+  await pg.query(`update kv set value = value || '{"off":true}'::jsonb where key = 'armynavy'`);
   {
     // Award Watch (item 65): open to every login, picks saved on the server, the server clock enforces the lock.
     const adm = (b) => c.evaluate((x) => fetch("/api/admin", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(x) }).then(async (r) => ({ status: r.status, ...(await r.json()) })), b);

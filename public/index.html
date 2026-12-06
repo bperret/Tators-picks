@@ -1027,6 +1027,7 @@ svg.trend .dot{fill:var(--flag);stroke:var(--ink);stroke-width:1}
         <li>Pick one Survivor team. In Run 2, each pick uses up that team's whole conference.</li>
         <li>Most weeks, everything locks Saturday at 10:15 a.m. CT. Then everyone's picks show.</li>
       </ol>
+      <p class="note">After the regular season, Army-Navy, the Playoff bracket, and the Bowl challenge are separate contests, each on its own tab with its own lock.</p>
     </div>
     <div class="panel rules">
       <h2>Full rules</h2>
@@ -1062,7 +1063,9 @@ svg.trend .dot{fill:var(--flag);stroke:var(--ink);stroke-width:1}
         <li>Conference Champion Week is the final week of the regular season. Its points count in the season standings like any other week. Its winner earns a Conference Champion win, tracked apart from weekly wins.</li>
         <li>Its slate is every FBS conference title game, on Friday and Saturday (10 in 2026, Friday, December 4 and Saturday, December 5). Game 1 is the best matchup by rank, and it is the tiebreaker game.</li>
         <li>One lock covers the whole week, 15 minutes before the first Friday kickoff. Your picks, field goal, tiebreaker, and any Survivor pick all lock then.</li>
-        <li>Army-Navy, the Bowl challenge, and the CFP bracket are separate contests. Their points do not count in the season standings. See Contests still to come.</li>
+        <li>The weekly winner holds the belt until the next week goes final. The belt ends with Conference Champion Week: its winner is the final belt holder of the season, and the belt goes on the shelf until next season.</li>
+        <li>When Conference Champion Week goes final, the season is over. The champion gets ☝️ with the year beside their name for good, and the top three get gold, silver, and bronze in the standings.</li>
+        <li>Army-Navy, Award Watch, the Playoff bracket, and the Bowl challenge are separate contests. Their points do not count in the season standings.</li>
       </ul></details>
       <details><summary class="rh">Logins</summary>
       <ul>
@@ -1104,6 +1107,23 @@ svg.trend .dot{fill:var(--flag);stroke:var(--ink);stroke-width:1}
         <li>Independents count as one conference, so picking Notre Dame burns the Independents.</li>
         <li>Burned teams are grayed out on your sheet. If every team on a week's slate is from a conference you burned, that week is a free pick: any team counts, even one you used.</li>
       </ul></details>
+      <details id="anRule"><summary class="rh">Army-Navy</summary>
+      <ul>
+        <li>One game, Saturday, December 12, at 2 PM CT on CBS. On the Army-Navy tab, enter your expected halftime score and your expected final score, Army first. Your final score names your winner. It is straight up: the spread shows for information only.</li>
+        <li>The final cannot be a tie, and a halftime score cannot be higher than that team's final score. Your entry saves once all four boxes are filled, and you can change it until the lock.</li>
+        <li>One lock: Saturday, December 12, at 1:45 PM CT, 15 minutes before kickoff. Every entry shows after the lock.</li>
+        <li>The winner is decided in this order: the right game winner, then the closest final score, then the closest halftime score. Closest means the fewest points off, adding the miss on each team's score. Exact ties share.</li>
+        <li>The commissioner enters the halftime and final scores. The winner gets an Army-Navy win on their career stats. No season points, no weekly win, no field goal, and no effect on Iron Man.</li>
+        <li>The Computer splits the betting total by the line. It plays unranked and cannot win.</li>
+      </ul></details>
+      <details id="awRule"><summary class="rh">Award Watch</summary>
+      <ul>
+        <li>Pick the winner of six national awards: the Heisman, Davey O'Brien, Doak Walker, Biletnikoff, Bednarik, and Coach of the Year. Picks locked Monday, November 23, at 10 PM CT.</li>
+        <li>A right pick is worth the number of pickers who picked that award divided by the number who took that winner, so a lone right call is worth the most. A wrong or blank pick is 0. Most points wins.</li>
+        <li>Tiebreaker: the closest guess of the Heisman winner's total points. A blank guess counts as 0. Exact ties share.</li>
+        <li>Winners: most awards Thursday, December 10; the Heisman Saturday, December 12. The winner gets an Award Watch win on their career stats. No season points.</li>
+        <li>The Computer takes the top pick for every award. It plays unranked and cannot win.</li>
+      </ul></details>
       <details id="bracketRule"><summary class="rh">Playoff bracket</summary>
       <ul>
         <li>The committee's 12 team field is set. On the Playoffs tab, pick the winner of all 11 games, straight up, and the total points in the title game. It has its own standings.</li>
@@ -1114,18 +1134,11 @@ svg.trend .dot{fill:var(--flag);stroke:var(--ink);stroke-width:1}
       </ul></details>
       <details id="contests"><summary class="rh">Contests still to come</summary>
       <p class="note">This is the plan. It can change until each contest opens. 2026 has no prizes in any contest.</p>
-      <h3 class="rh">Army-Navy</h3>
-      <ul>
-        <li>One game on Saturday, December 12. It stands alone and is straight up. The spread shows for information only.</li>
-        <li>Enter a predicted final score and a predicted halftime score before the lock.</li>
-        <li>The winner is decided in this order: the correct game winner, then the closest final score, then the closest halftime score. Exact ties share. Closest means the fewest points off, adding the miss on each team's score.</li>
-        <li>It earns its own career stat. It adds no season points, no weekly win, and has no field goal. It does not affect Iron Man. The Computer plays but cannot win.</li>
-      </ul>
       <h3 class="rh">Bowl challenge</h3>
       <ul>
         <li>It has its own standings and covers all bowls outside the playoff except the Celebration Bowl, about 35 games from December 15 to January 2.</li>
         <li>Choose any 10 bowls and pick them against the spread. Each correct pick is 1 point. Kick one field goal, worth 3 if it covers. A blank pick scores 0.</li>
-        <li>One lock covers the contest: Tuesday, December 15, before the first kickoff. Lines are set once after December 6. A void game scores for nobody and cannot be replaced after the lock.</li>
+        <li>One lock covers the contest: Tuesday, December 15, at 4:15 PM CT, 15 minutes before the first bowl kicks off. Lines are set once, after the matchups and lines are out, and do not move after that. A void game scores for nobody and cannot be replaced after the lock.</li>
         <li>Tiebreaker: everyone guesses the total points in one fixed bowl, picked or not. It is the bowl with the highest ranked AP teams.</li>
         <li>The Computer takes its 10 biggest edges, shows with no rank, and cannot win. Its picks stay hidden until the lock.</li>
       </ul>
@@ -1136,7 +1149,8 @@ svg.trend .dot{fill:var(--flag);stroke:var(--ink);stroke-width:1}
       <details><summary class="rh">Stats</summary>
       <ul>
         <li>The Pickers tab shows each picker's past picks by week, career wins, and tendencies. Picks show only after each lock.</li>
-        <li>Conference Champion Week wins are their own career stat and do not count as weekly wins. Army-Navy wins are their own career stat too.</li>
+        <li>Conference Champion Week wins are their own career stat and do not count as weekly wins. Army-Navy, Award Watch, Playoff bracket, and Bowl challenge wins are each their own career stat too.</li>
+        <li>Marks beside a name: ☝️ season champion (with the year), the belt for the latest weekly winner, 💀 a Survivor run won this season, 🔥 a hot week (7 or more correct), 🔥×N a heater (N hot weeks in a row), and 🦾 Iron Man.</li>
         <li>Career wins count from Week 9 of 2026. A win shared with another picker also counts as a Co-Champion credit.</li>
         <li>Beat the close compares the line when picks opened to the last line saved before kickoff. If the line moved toward your side, you beat the close, even if your pick lost. Late picks count. Games where the line never moved do not count.</li>
         <li>The Computer appears in Beat the close with no rank. It has no career record.</li>
@@ -1183,7 +1197,7 @@ svg.trend .dot{fill:var(--flag);stroke:var(--ink);stroke-width:1}
       <details><summary class="rh">Money and membership</summary>
       <ul>
         <li>2026 is free. Starting in 2027, buy ins and payouts happen outside this page.</li>
-        <li>Starting in 2027, the commissioner removes any picker who has not paid. A removed picker cannot pick and shows greyed out in the standings.</li>
+        <li>Starting in 2027, the commissioner removes any picker who has not paid. A removed picker cannot pick and drops off the standings.</li>
       </ul></details>
     </div>
     <div class="panel" id="logPanel"></div>
@@ -1221,6 +1235,8 @@ let SU_MAP=null,SU_SRC=null;
 function suRec(team){const R=state.rankings;if(!R)return "";if(SU_SRC!==R){SU_SRC=R;SU_MAP={};((R.ap&&R.ap.teams)||[]).forEach(t=>{if(t.record)SU_MAP[canon(t.team)]=t.record});((R.ats&&R.ats.teams)||[]).forEach(t=>{if(t.su)SU_MAP[canon(t.team)]=t.su})}return SU_MAP[canon(team)]||""}
 function toast(msg,kind){const t=$("#toast");t.textContent=msg;t.classList.toggle("info",kind==="info");t.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>t.hidden=true,2600)}
 const fmtLine=n=>n===0?"PK":(n>0?"+":"−")+Math.abs(n);
+/* Lock times for one-off contests carry the date (Dec 6, Benton: "specify that it's Friday, 12/18"): "Fri, Dec 18, 6:45 PM CT". */
+function kickD(iso){try{return new Date(iso).toLocaleString("en-US",{timeZone:TZ,weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})+" CT"}catch(e){return iso}}
 function kick(iso){try{return new Date(iso).toLocaleString("en-US",{timeZone:TZ,weekday:"short",hour:"numeric",minute:"2-digit"})+" CT"}catch(e){return iso}}
 
 /* ---------- scoring ---------- */
@@ -1342,8 +1358,8 @@ function applyState(S){
   const names={};S.players.forEach(p=>names[p.id]=p.name||p.invited||"Picker");
   Object.assign(state,{db:true,user:{profiles:async ids=>{const o={};ids.forEach(id=>o[id]={name:names[id]||""});return o}},
     uid:S.me.id,isOwner:!!S.me.isCommish,canWrite:true,names,config:S.config,weeks:S.weeks,reveals:S.reveals,roster:S.roster,pickedIn:S.pickedIn||[],classOf:S.classOf||{},
-    myPicks:S.myPicks,rankings:S.rankings,history:S.history||{},log:S.log||[],logins:S.logins||null,sheetCount:S.sheetCount||{},sheetStatus:S.sheetStatus||{},engage:S.engage||null,auto:S.auto||null,upcoming:S.upcoming||null,preview:S.preview||null,sheetsIn:S.sheetsIn||[],awards:S.awards||null,bracket:S.bracket||null,gmCards:S.gmCards||[],groupme:S.groupme||{posted:{}}});
-  $("#commishTab").hidden=!state.isOwner;$("#bowlsTab").hidden=!state.isOwner;$("#anTab").hidden=!state.isOwner;$("#awTab").hidden=!state.awards;$("#gmTab").hidden=!state.isOwner;$("#demoTab").hidden=!state.isOwner;requestAnimationFrame(tabsEdge);
+    myPicks:S.myPicks,rankings:S.rankings,history:S.history||{},log:S.log||[],logins:S.logins||null,sheetCount:S.sheetCount||{},sheetStatus:S.sheetStatus||{},engage:S.engage||null,auto:S.auto||null,upcoming:S.upcoming||null,preview:S.preview||null,sheetsIn:S.sheetsIn||[],awards:S.awards||null,bracket:S.bracket||null,armynavy:S.armynavy||null,gmCards:S.gmCards||[],groupme:S.groupme||{posted:{}}});
+  $("#commishTab").hidden=!state.isOwner;$("#bowlsTab").hidden=!state.isOwner;$("#anTab").hidden=!state.armynavy;$("#awTab").hidden=!state.awards;$("#gmTab").hidden=!state.isOwner;$("#demoTab").hidden=!state.isOwner;requestAnimationFrame(tabsEdge);
   syncDraft();
 }
 async function refresh(quiet){
@@ -1642,7 +1658,7 @@ function syncDraft(){
 const VIEWS=["scoreboard","picks","standings","recap","rankings","players","survivor","rules","profile","playoffs","bowls","armynavy","awards","groupme","demo","commish"];
 /* Engagement: tab opens and Recap reads go up in small batches, at most every 2 minutes, or as the page hides. Polls send nothing. */
 const ENG={pages:{},recaps:[],sent:new Set(),at:Date.now(),last:null};
-function engNote(v){if(!ME||v==="commish"||v==="bowls"||v==="armynavy"||v==="groupme"||v==="demo"||v===ENG.last)return;ENG.last=v;ENG.pages[v]=(ENG.pages[v]||0)+1;engFlush()}
+function engNote(v){if(!ME||v==="commish"||v==="bowls"||v==="groupme"||v==="demo"||v===ENG.last)return;ENG.last=v;ENG.pages[v]=(ENG.pages[v]||0)+1;engFlush()}
 function engRecap(wid){if(ENG.sent.has(wid))return;ENG.sent.add(wid);ENG.recaps.push(wid);engFlush()}
 function engFlush(now){if(!ME||!(Object.keys(ENG.pages).length||ENG.recaps.length)||(!now&&Date.now()-ENG.at<120e3))return;ENG.at=Date.now();const body=JSON.stringify({pages:ENG.pages,recaps:ENG.recaps});ENG.pages={};ENG.recaps=[];
   try{navigator.sendBeacon("/api/state",new Blob([body],{type:"application/json"}))}catch(e){}}
@@ -1657,7 +1673,7 @@ function tabsIntoView(){const n=document.querySelector("nav.tabs"),a=n&&n.queryS
   if(n.scrollWidth>n.clientWidth){const l=a.offsetLeft-n.offsetLeft,r=l+a.offsetWidth;if(l<n.scrollLeft+44||r>n.scrollLeft+n.clientWidth-44)n.scrollLeft=Math.max(0,l-(n.clientWidth-a.offsetWidth)/2)}tabsEdge()}
 document.addEventListener("scroll",e=>{if(e.target&&e.target.matches&&e.target.matches("nav.tabs"))tabsEdge()},true);
 window.addEventListener("resize",tabsEdge);
-function route(){let v=(location.hash||"#picks").slice(1);if(!VIEWS.includes(v))v="picks";if((v==="commish"||v==="bowls"||v==="armynavy"||v==="groupme"||v==="demo")&&!state.isOwner)v="picks";if(v==="awards"&&!state.awards)v="picks";if(v==="scoreboard"&&state.db&&!boardOn())v="picks";state.view=v;engNote(v);
+function route(){let v=(location.hash||"#picks").slice(1);if(!VIEWS.includes(v))v="picks";if((v==="commish"||v==="bowls"||v==="groupme"||v==="demo")&&!state.isOwner)v="picks";if(v==="armynavy"&&!state.armynavy)v="picks";if(v==="awards"&&!state.awards)v="picks";if(v==="scoreboard"&&state.db&&!boardOn())v="picks";state.view=v;engNote(v);
   document.querySelectorAll("nav.tabs a").forEach(a=>{if(a.dataset.v===v)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
   tabsIntoView();
   VIEWS.forEach(k=>$("#v-"+k).hidden=k!==v);render();if(state.toTop){state.toTop=false;scrollTo(0,0)}}
@@ -1839,33 +1855,41 @@ const SIG={
 };
 
 /* ---------- render ---------- */
-/* Army-Navy prototype (item 31). Commissioner only, on the hidden Army-Navy tab. Saves on this device only; nothing reaches the server.
-   Kickoff is a placeholder from Navy's event page (Dec 12, East Rutherford, N.J., 3 p.m. listed). The spread is a sample from the SP+ gap, for information only. */
-const AN_KICK="2026-12-12T20:00:00Z",AN_TOTAL=40.5;
-const AN_FAKE=["Big Tuna","Coach K","Sooner Steve","Bayou Bill","Mrs. Q","The Professor","Deacon","Lefty"];
-function anState(){const k="tp-anproto-"+(state.uid||"x");if(state.an&&state.anKey===k)return state.an;state.anKey=k;
-  let d=null;try{d=JSON.parse(localStorage.getItem(k))}catch(e){}state.an=d&&typeof d==="object"&&"fa" in d?d:{fa:"",fn:"",ha:"",hn:""};return state.an}
-function anSave(){try{localStorage.setItem(state.anKey,JSON.stringify(state.an))}catch(e){}}
-function anErr(d){const v=["fa","fn","ha","hn"].map(k=>d[k]);if(v.some(x=>x===""))return "";const [fa,fn,ha,hn]=v.map(Number);
+/* Army-Navy (item 31, the real contest from Dec 6, Benton: "build Army Navy and open it up"). The entry, the lock, the line,
+   and the scores come from the server in state.armynavy (lib/armynavy.js). Straight up; the spread is for information only. */
+const AND=()=>state.armynavy||null;
+const AN_TOTAL=40.5;
+function anOpen(now=NOW()){const A=AND();return !!A&&now<Date.parse(A.lock)}
+function anMine(){const A=AND();return state.anEdit||(A&&A.mine?{...A.mine}:{ha:"",hn:"",fa:"",fn:""})}
+function anFull(d){return ["fa","fn","ha","hn"].every(k=>d[k]!==""&&d[k]!=null)}
+function anErr(d){if(!anFull(d))return "";const [fa,fn,ha,hn]=["fa","fn","ha","hn"].map(k=>Number(d[k]));
   if(fa===fn)return "Football has no ties. Pick a winner in the final score.";if(ha>fa||hn>fn)return "A halftime score cannot be higher than that team's final score.";return ""}
-function anDone(){const d=state.an;return !!d&&["fa","fn","ha","hn"].every(k=>d[k]!=="")&&!anErr(d)}
-/* Spread: negative means Navy is favored. Sample from the SP+ gap with the half-point rule. */
-function anLine(){const sp=bwRate("sp"),a=canon("Army"),n=canon("Navy");return bwHalf(a in sp&&n in sp?sp[a]-sp[n]:-3)}
-function anResult(ph){if(ph==="pre")return null;const half={a:10,n:7};return ph==="half"?{half}:{half,fin:{a:17,n:20}}}
-function anField(){const ln=anLine(),P=AN_FAKE.map((name,i)=>{const r=k=>bwHash(name+k);const fa=7+Math.floor(r("a")*24);let fn=7+Math.floor(r("n")*24);if(fn===fa)fn+=3;
-    return {id:"f"+i,name,fa,fn,ha:Math.floor(fa*(.3+r("h")*.3)),hn:Math.floor(fn*(.3+r("i")*.3))}});
-  const d=state.an;if(anDone())P.push({id:"me",name:"You",fa:+d.fa,fn:+d.fn,ha:+d.ha,hn:+d.hn});
-  let rn=Math.round((AN_TOTAL-ln)/2),ra=Math.round(AN_TOTAL)-rn;if(ra===rn)ln<0?rn++:ra++;
-  P.push({id:BOT,name:"The Computer",fa:ra,fn:rn,ha:Math.floor(ra*.45),hn:Math.floor(rn*.45)});return P}
-function anTable(P,ph){const R=anResult(ph);
-  const rows=P.map(p=>{const hm=Math.abs(p.ha-R.half.a)+Math.abs(p.hn-R.half.n);if(!R.fin)return {...p,hm,ok:null,fm:null};
-    const ok=(p.fa>p.fn)===(R.fin.a>R.fin.n);return {...p,hm,ok,fm:Math.abs(p.fa-R.fin.a)+Math.abs(p.fn-R.fin.n)}});
-  rows.sort(R.fin?(x,y)=>(y.ok-x.ok)||x.fm-y.fm||x.hm-y.hm:(x,y)=>x.hm-y.hm);
-  let rk=0,prev=null,n=0;const body=rows.map(r=>{let shown="—";if(r.id!==BOT){n++;const key=R.fin?r.ok+"|"+r.fm+"|"+r.hm:"";if(!R.fin)shown="";else{if(key!==prev){rk=n;prev=key}shown=rk}}
-    return `<tr class="${r.id==="me"?"me":""}"><td>${shown}</td><td>${r.id===BOT?"🤖 ":""}${esc(r.name)}</td><td class="n">${r.ha}-${r.hn}</td><td class="n">${r.fa}-${r.fn}</td>${R.fin?`<td class="n">${r.ok?"✓":"✗"}</td><td class="n">${r.fm}</td>`:""}<td class="n">${r.hm}</td></tr>`}).join("");
-  return `<h3 class="rh">${R.fin?"Final standings":"At halftime"}</h3><p class="bwfin">${R.fin?`Final: Army ${R.fin.a}, Navy ${R.fin.n} · `:""}Halftime: Army ${R.half.a}, Navy ${R.half.n}</p>
-    <table class="bwt"><thead><tr><th>#</th><th>Picker</th><th class="n">Half</th><th class="n">Final</th>${R.fin?'<th class="n">Win</th><th class="n">Off</th>':""}<th class="n">Half off</th></tr></thead><tbody>${body}</tbody></table>
-    <p class="note">Scores are Army first, then Navy. Sample pickers and a made-up result. ${R.fin?"Order: the right winner, then the fewest points off the final, then the fewest off halftime. Exact ties share.":"Nobody wins at halftime. The final decides it."} The Computer plays unranked and cannot win.</p>`}
+function anDone(){const A=AND();return !!(A&&A.mine)}
+function anRead(d){if(!anFull(d))return ["fa","fn","ha","hn"].every(k=>d[k]===""||d[k]==null)?"Enter both scores, halftime first.":"Fill in all four boxes.";
+  const fa=+d.fa,fn=+d.fn,w=fa>fn?"Army":"Navy";return `Your call: halftime Army ${d.ha}, Navy ${d.hn}. Final: ${w} wins by ${Math.abs(fa-fn)}, ${Math.max(fa,fn)}-${Math.min(fa,fn)}.`}
+/* Army's line: negative means Army is favored. The commissioner's line, else an SP+ estimate with the half-point rule. */
+function anLineInfo(){const A=AND();if(A&&A.line!=null)return {ln:A.line,src:"line"};const sp=bwRate("sp"),a=canon("Army"),n=canon("Navy");return a in sp&&n in sp?{ln:bwHalf(sp[n]-sp[a]),src:"SP+ estimate"}:null}
+const anFav=ln=>ln===0?"Pick'em":ln<0?`Army ${fmtLine(ln)}`:`Navy ${fmtLine(-ln)}`;
+/* The Computer splits the total by the line, then takes 45% of each score at halftime. It plays unranked and cannot win. */
+function anBot(){const L=anLineInfo(),A=AND(),tot=A&&A.total!=null?A.total:AN_TOTAL,m=L?-L.ln:0;let fa=Math.round((tot+m)/2),fn=Math.round(tot)-fa;if(fa===fn)m>=0?fa++:fn++;
+  return {fa,fn,ha:Math.floor(fa*.45),hn:Math.floor(fn*.45)}}
+function anRows(A){const R=A.res||{},f=R.final,h=R.half,P={...(A.picks||{})};P[BOT]=anBot();
+  const rows=Object.entries(P).filter(([p])=>p===BOT||!removed().includes(p)).map(([pid,d])=>({pid,d,ok:f?(d.fa>d.fn)===(f[0]>f[1]):null,fm:f?Math.abs(d.fa-f[0])+Math.abs(d.fn-f[1]):null,hm:h?Math.abs(d.ha-h[0])+Math.abs(d.hn-h[1]):null}));
+  rows.sort(f?(x,y)=>(y.ok-x.ok)||x.fm-y.fm||(x.hm??0)-(y.hm??0):h?(x,y)=>x.hm-y.hm:(x,y)=>nm(x.pid).localeCompare(nm(y.pid)));
+  let rk=0,n=0,prev=null;rows.forEach(r=>{if(r.pid===BOT||!f){r.rk="";return}n++;const k=r.ok+"|"+r.fm+"|"+r.hm;if(k!==prev){rk=n;prev=k}r.rk=rk});return rows}
+function anTableH(A){const R=A.res||{},f=R.final,h=R.half;const rows=anRows(A);if(rows.length<2)return '<p class="note">No entries were in at the lock.</p>';
+  const ch=(A.champs||{})[A.season]||[];
+  return `${ch.length?`<p class="rcwin" style="text-align:center">\u{1F3C6} ${ch.map(nm).map(esc).join(" and ")} ${ch.length>1?"share":"wins"} Army-Navy</p>`:""}<p class="bwfin">${f?`Final: Army ${f[0]}, Navy ${f[1]}`:"Final: not in yet"} · ${h?`Halftime: Army ${h[0]}, Navy ${h[1]}`:"Halftime: not in yet"}</p>
+    <div class="tablewrap"><table class="bwt"><thead><tr><th>#</th><th>Picker</th><th class="n">Half</th><th class="n">Final</th>${f?'<th class="n">Win</th><th class="n">Off</th>':""}${h?'<th class="n">H off</th>':""}</tr></thead><tbody>${rows.map(r=>`<tr class="${r.pid===state.uid?"me":""}"><td>${r.rk}</td><td>${r.pid===BOT?"\u{1F916} The Computer":chip(r.pid)+esc(nm(r.pid))}</td><td class="n">${r.d.ha}-${r.d.hn}</td><td class="n">${r.d.fa}-${r.d.fn}</td>${f?`<td class="n">${r.ok?"✓":"✗"}</td><td class="n">${r.fm}</td>`:""}${h?`<td class="n">${r.hm}</td>`:""}</tr>`).join("")}</tbody></table></div>
+    <p class="note">Scores are Army first, then Navy. ${f?"Order: the right winner, then the fewest points off the final, then the fewest off halftime. Exact ties share.":h?"Nobody wins at halftime. The final decides it.":"Every entry is public now."} The Computer plays unranked and cannot win.</p>`}
+function anAdminH(A){const R=A.res||{},open=anOpen();const pair=(k,lbl)=>{const v=R[k]||["",""];return `<div class="bkres"><span class="note" style="width:5em">${lbl}</span><label class="note">Army <input class="anbox sm" id="anr-${k}-a" type="number" min="0" max="99" inputmode="numeric" value="${v[0]}"${open?" disabled":""}></label><label class="note">Navy <input class="anbox sm" id="anr-${k}-n" type="number" min="0" max="99" inputmode="numeric" value="${v[1]}"${open?" disabled":""}></label><button type="button" class="btn sm" data-anres="${k}"${open?" disabled":""}>Save</button>${R[k]?`<button type="button" class="btn sm" data-anres="${k}" data-anclear="1">Clear</button>`:""}</div>`};
+  return `<div class="game" style="margin-top:12px"><h3 class="rh">Commissioner</h3>
+    ${open&&A.entered?`<p class="note"><b>In so far:</b> ${A.entered.map(nm).map(esc).join(", ")||"none yet"}.</p>`:""}
+    <div class="bkres"><span class="note" style="width:5em">Line</span><label class="note">Army <input class="anbox sm" id="an-line" type="number" step="0.5" value="${A.line??""}" placeholder="-3.5"></label><label class="note">Total <input class="anbox sm" id="an-total" type="number" step="0.5" value="${A.total??""}" placeholder="40.5"></label><button type="button" class="btn sm" data-anline>Save</button></div>
+    <p class="note">Line is Army's: -3.5 means Army is favored by 3.5. Information only, and the Computer's entry. Blank uses an SP+ estimate.</p>
+    ${pair("half","Halftime")}${pair("final","Final")}<p class="note">${open?"Scores go in after the lock.":"Enter the halftime score at the half and the final when it ends. Each change shows in the public log."}</p></div>`}
+function anBanner(){const A=AND();if(!A||!anOpen())return "";const t=anDone()?`Your Army-Navy entry is in. Change it until ${kickD(A.lock)}.`:`Army-Navy: predict the halftime and final score. Locks ${kickD(A.lock)}.`;
+  return `<a class="awban${anDone()?"":" due"}" href="#armynavy"><span aria-hidden="true">⚓</span><span>${esc(t)}</span><span aria-hidden="true">›</span></a>`}
 /* Army-Navy is dressed up on purpose: flag hero, team colors, Salute to Service, and traditions. No academy or branch marks, emoji and text only. */
 const AN_BRANCH=[["\u{1FA96}","Army","1775"],["⚓","Navy","1775"],["\u{1F985}","Marine Corps","1775"],["\u{1F6DF}","Coast Guard","1790"],["✈️","Air Force","1947"],["\u{1F680}","Space Force","2019"]];
 const AN_TRAD=[["\u{1F941}","The March On","Before kickoff, the Corps of Cadets and the Brigade of Midshipmen march onto the field."],
@@ -1874,37 +1898,44 @@ const AN_TRAD=[["\u{1F941}","The March On","Before kickoff, the Corps of Cadets 
   ["\u{1F410}","Mule vs. Goat","Army's mascot is a mule. Navy's is a goat."],
   ["\u{1F3C6}","Commander-in-Chief's Trophy","It goes to the academy with the best record among Army, Navy, and Air Force."],
   ["\u{1F4DC}","Since 1890","The two academies first met in 1890, at West Point."]];
-function renderAN(){const el=$("#v-armynavy");if(!state.isOwner){el.innerHTML="";return}
-  const d=anState(),ph=state.anPhase||"pre",ln=anLine(),err=anErr(d);
-  const fav=ln<0?`Navy ${fmtLine(ln)}`:`Army ${fmtLine(-ln)}`;const time=kick(AN_KICK).replace(/^\w+ /,"");
-  const box=(k,who,lbl)=>`<input class="anbox" id="an-${k}" type="number" inputmode="numeric" min="0" max="99" value="${esc(d[k])}" aria-label="${lbl} score for ${who}" ${ph==="pre"?"":"disabled"}>`;
+function renderAN(force){const el=$("#v-armynavy"),A=AND();
+  if(!A){el.innerHTML='<div class="panel"><h2>Army-Navy</h2><p class="note">Army-Navy is not open.</p></div>';return}
+  const ae=document.activeElement;if(!force&&ae&&el.contains(ae)&&ae.tagName==="INPUT")return;
+  const open=anOpen(),d=open?anMine():(A.mine||{ha:"",hn:"",fa:"",fn:""}),L=anLineInfo(),err=anErr(d);
+  const when=new Date(A.kick).toLocaleString("en-US",{timeZone:TZ,weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+  const box=(k,who,lbl)=>`<input class="anbox" id="an-${k}" type="number" inputmode="numeric" min="0" max="99" value="${esc(d[k]??"")}" aria-label="${lbl} score for ${who}" ${open?"":"disabled"}>`;
   const tile=(t,k,lbl)=>`<label class="antile ${t==="Army"?"army":"navy"}"><span class="antn">${t==="Army"?"\u{1FA96}":"⚓"} ${t}</span>${box(k,t,lbl)}</label>`;
   const card=(n,lbl,a,b)=>`<div class="anscore"><div class="anlbl"><span class="anstep">${n}</span>Expected ${lbl.toLowerCase()} score</div><div class="antiles">${tile("Army",a,lbl)}<span class="anvs" aria-hidden="true">vs</span>${tile("Navy",b,lbl)}</div></div>`;
-  let h=`<div class="bwproto"><b>Prototype. Only you can see this tab.</b> Your entry saves on this device only and counts for nothing.</div>
-    <div class="anhero"><div class="anplate"><p class="ankick">★ America's Game ★</p>
+  let h=`<div class="anhero"><div class="anplate"><p class="ankick">★ America's Game ★</p>
       <h2 class="anh1">\u{1FA96} Army-Navy ⚓</h2>
-      <p class="anwhen"><span>Sat Dec 12 · ${esc(time)} ·</span> <span>East Rutherford, New Jersey</span></p>
-      <p>Straight up. The spread does not matter. It is here for information only: ${esc(fav)} (sample).</p>
-      <p>Lock time is not set.</p></div></div>
+      <p class="anwhen"><span>${esc(when)} CT on CBS ·</span> <span>East Rutherford, New Jersey</span></p>
+      <p>Straight up. The spread does not count. For information: ${L?`${esc(anFav(L.ln))}${L.src==="line"?"":` (${L.src})`}`:"no line yet"}.</p>
+      <p><b>${open?`Lock: ${esc(kickD(A.lock))}`:`Locked ${esc(kickD(A.lock))}`}</b> · ${A.n} picker${A.n===1?"":"s"} in</p></div></div>
     <div class="anduel" aria-hidden="true"><div class="army"><b>Go Army</b><span>Beat Navy!</span></div><div class="navy"><b>Go Navy</b><span>Beat Army!</span></div></div>
-    <div class="bwbar" role="group" aria-label="Preview">${[["pre","Before lock"],["half","Halftime"],["final","Final"]].map(([k,l])=>`<button type="button" class="mbchip" data-anph="${k}" aria-pressed="${ph===k}">${l}</button>`).join("")}</div>
     <div class="game anform">${card(1,"Halftime","ha","hn")}${card(2,"Final","fa","fn")}
-    <p class="anread" id="anRead">${anRead(d)}</p><p class="anerr" id="anErr" role="alert">${esc(err)}</p></div>`;
-  if(ph!=="pre")h+=anTable(anField(),ph);
-  h+=`<div class="rulesbox"><h3 class="rh">How it works</h3><ul><li>Enter your expected halftime score, then your expected final score. Your final score names your winner.</li><li>Winner order: the right winner first, then the closest final score, then the closest halftime score. Closest means the fewest points off, adding the miss on each team. Exact ties share.</li><li>No season points, no weekly win, no field goal. It has its own career stat.</li></ul></div>
+    <p class="anread" id="anRead">${open?esc(anRead(d)):A.mine?esc(anRead(A.mine)):"You did not enter before the lock."}</p><p class="anerr" id="anErr" role="alert">${esc(err)}</p>${open?`<p class="note" id="anSaved" style="text-align:center">${anDone()&&!state.anEdit?"Saved. Change it any time before the lock.":"It saves once all four boxes are filled."}</p>`:""}</div>`;
+  if(!open)h+=`<div class="game" style="margin-top:12px"><h3 class="rh">${(A.res||{}).final?"Final standings":(A.res||{}).half?"At halftime":"Entries"}</h3>${anTableH(A)}</div>`;
+  if(state.isOwner)h+=anAdminH(A);
+  h+=`<div class="rulesbox"><h3 class="rh">How it works</h3><ul><li>Enter your expected halftime score, then your expected final score, Army first. Your final score names your winner. It saves once all four boxes are filled, and you can change it until the lock.</li><li>Winner order: the right winner first, then the closest final score, then the closest halftime score. Closest means the fewest points off, adding the miss on each team. Exact ties share.</li><li>No season points, no weekly win, no field goal. The winner gets an Army-Navy win on their career stats. The Computer plays but cannot win.</li></ul></div>
     <div class="anstars" aria-hidden="true">★ ★ ★ ★ ★</div>
     <div class="ansalute"><h3>\u{1F1FA}\u{1F1F8} Salute to Service</h3><p>This game is about more than football. Every player on that field has chosen to serve. Thank you to every soldier, sailor, Marine, coast guardsman, airman, and guardian, and to the families who serve with them.</p>
       <div class="anbr">${AN_BRANCH.map(([e,n,y])=>`<span><i aria-hidden="true">${e}</i><b>${n}</b><small>Since ${y}</small></span>`).join("")}</div>
       <p class="anty">Thank you for your service.</p></div>
     <div class="antrad"><h3 class="rh">\u{1F396}️ Traditions</h3>${AN_TRAD.map(([e,t,x])=>`<div><i aria-hidden="true">${e}</i><span><b>${t}</b>${x}</span></div>`).join("")}</div>
-    <div class="anfoot">\u{1F1FA}\u{1F1F8} Land of the free, because of the brave. \u{1F1FA}\u{1F1F8}</div>
-    ${info("anproto",`Kickoff from Navy's event page, which lists Dec 12, 3 to 7 p.m., in East Rutherford, N.J. The spread is a sample from the SP+ gap with the half-point rule. The red dot on the tab pulses until your entry is complete.`)}`;
+    <div class="anfoot">\u{1F1FA}\u{1F1F8} Land of the free, because of the brave. \u{1F1FA}\u{1F1F8}</div>`;
   el.innerHTML=h}
-function anRead(d){if(!anDone())return ["fa","fn","ha","hn"].every(k=>d[k]==="")?"Enter both scores, halftime first.":"Fill in all four boxes.";
-  const fa=+d.fa,fn=+d.fn,w=fa>fn?"Army":"Navy";return `Your call: halftime Army ${d.ha}, Navy ${d.hn}. Final: ${w} wins by ${Math.abs(fa-fn)}, ${Math.max(fa,fn)}-${Math.min(fa,fn)}.`}
-document.addEventListener("click",e=>{const t=e.target.closest("#v-armynavy [data-anph]");if(!t)return;state.anPhase=t.dataset.anph;renderAN()});
-document.addEventListener("input",e=>{const m=/^an-(fa|fn|ha|hn)$/.exec(e.target.id||"");if(!m)return;const d=anState();d[m[1]]=e.target.value.replace(/\D/g,"").slice(0,2);anSave();
-  $("#anRead").textContent=anRead(d);$("#anErr").textContent=anErr(d);$("#anTab").classList.toggle("hot",PROTO_DOT&&!anDone())});
+let AN_T=null;
+function anSave(){clearTimeout(AN_T);AN_T=setTimeout(async()=>{const d=state.anEdit;if(!d||!anFull(d)||anErr(d))return;
+  const r=await api("/api/picks",{armynavy:d});const s=$("#anSaved");
+  if(r&&r.ok){const A=AND();if(A){if(!A.mine)A.n++;A.mine=r.armynavy}state.anEdit=null;if(s)s.textContent="Saved. Change it any time before the lock.";$("#anTab").classList.toggle("hot",anOpen()&&!anDone())}
+  else{if(s)s.textContent="";toast((r&&r.error)||"Your entry did not save. Try again.")}},500)}
+document.addEventListener("input",e=>{const m=/^an-(fa|fn|ha|hn)$/.exec(e.target.id||"");if(!m||!anOpen())return;const d={...anMine()};d[m[1]]=e.target.value.replace(/\D/g,"").slice(0,2);state.anEdit=d;
+  $("#anRead").textContent=anRead(d);$("#anErr").textContent=anErr(d);const s=$("#anSaved");if(s)s.textContent=anFull(d)&&!anErr(d)?"Saving…":"It saves once all four boxes are filled.";anSave()});
+document.addEventListener("click",async e=>{if(state.view!=="armynavy"||!AND())return;
+  if(e.target.closest("[data-anline]")){const r=await api("/api/admin",{action:"armynavy",line:$("#an-line").value,total:$("#an-total").value});if(r.ok){toast("Saved.","info");refresh()}else toast(r.error);return}
+  const b=e.target.closest("[data-anres]");if(!b)return;const k=b.dataset.anres;
+  const v=b.dataset.anclear?"":[$(`#anr-${k}-a`).value,$(`#anr-${k}-n`).value].map(Number);
+  const r=await api("/api/admin",{action:"armynavy",[k]:v});if(r.ok){toast("Saved.","info");await refresh();renderAN(true)}else toast(r.error)});
 /* Award Watch (item 65, Benton Nov 18: a 2026 exception to "no more contests this season", just for fun, open to every login).
    The award list, your picks, the lock, and the winners come from the server in state.awards (lib/awards.js). Picks save by name.
    League contrarian scoring: a right pick is worth pickers who picked that award ÷ pickers who took the winner, so a lone right call
@@ -2155,9 +2186,13 @@ window.tpBoard={boardOn,sbFromBoard,sbFromSlate,sbSort}; /* for the browser test
 /* GroupMe tab (commissioner only). One announcement at a time on the weekly rhythm: Preview, Picks live, Last call, Locked, Final and recap.
    Each card is drawn on a canvas as a 1080 px PNG (gmDraw), so the screen shows exactly the image that gets saved, shared, or copied.
    Posted marks save on the server in kv groupme (admin action gmPosted), so every device agrees. */
-const GM_KINDS={bk:["Playoff bracket open","now, before the Dec 18 lock"],bkr:["Bracket last call","lock day"],bkl:["Bracket locked","after the lock"],aw:["Award Watch","now, before the lock"],awr:["Award Watch last call","Monday, lock day"],awl:["Award Watch locked","after the Monday 10 PM lock"],pv:["Preview","Mon"],live:["Picks live","Wed 6 PM"],fri:["Set your lineup","Fri"],last:["Last call","Sat morning"],lock:["Locked","Sat 10:15 AM"],final:["Final and recap","Sunday"]};
+const GM_KINDS={an:["Army-Navy open","now, before the Sat 1:45 PM lock"],anr:["Army-Navy last call","Fri and Sat before the lock"],anl:["Army-Navy locked","after the lock"],anf:["Army-Navy final","once the final is in"],bk:["Playoff bracket open","now, before the Dec 18 lock"],bkr:["Bracket last call","lock day"],bkl:["Bracket locked","after the lock"],aw:["Award Watch","now, before the lock"],awr:["Award Watch last call","Monday, lock day"],awl:["Award Watch locked","after the Monday 10 PM lock"],pv:["Preview","Mon"],live:["Picks live","Wed 6 PM"],fri:["Set your lineup","Fri"],last:["Last call","Sat morning"],lock:["Locked","Sat 10:15 AM"],final:["Final and recap","Sunday"]};
 /* Best time to post each card (Nov 12 timing plan): when this crowd has the phone out. Same times every week trains people to expect them. */
-const GM_BEST={bk:["Mon 12:15 PM","Lunch the day after Selection Sunday, while the field is the talk of the week. Gives 11 days before the lock."],
+const GM_BEST={an:["Tue 12:15 PM","Lunch the day after the bracket opener, so the two new contests do not share a post. Gives four days before the Saturday lock."],
+  anr:["Fri 12:15 PM","Lunch the day before the game. Leaves Friday night and Saturday morning before the 1:45 PM lock."],
+  anl:["Sat 1:45 PM, at the lock","Right before the 2 PM kickoff on CBS, when everyone wants to see the calls."],
+  anf:["Sun 12:15 PM","With the Award Watch winners, the morning after the game and the Heisman."],
+  bk:["Mon 12:15 PM","Lunch the day after Selection Sunday, while the field is the talk of the week. Gives 11 days before the lock."],
   bkr:["Fri 12:15 PM","Lunch on lock day, which leaves the afternoon before the 6:45 PM lock."],
   bkl:["Fri, at the lock","Right as Indiana and BYU kick off, when everyone wants to see the brackets."],
   awr:["Mon 12:15 PM","Lock day. Post it with the recap at lunch, which leaves the afternoon and evening before the 10 PM lock."],
@@ -2203,6 +2238,11 @@ function gmQueue(){
   {const A=AWD();if(A){const lk=Date.parse(A.lock),t=NOW(),open=t<lk,won=Object.keys(A.res||{}).length>0;
     const one=(kind,ready,stale)=>{const key=`${kind}:${A.season}`;return {key,kind,wid:null,wk:null,ready:!!ready&&!stale,stale:!!stale,at:posted[key]||null,label:GM_KINDS[kind][0],when:GM_KINDS[kind][1],sk:!!gmSkipped()[key]}};
     out.unshift(one("aw",open,!open),one("awr",open&&t>=lk-22*3600e3,!open),one("awl",!open,won))}}
+  /* Army-Navy one-offs (item 31, Dec 6): opener (until the lock), last call (the day before and lock day), locked
+     (from the lock until the final is in), and final (once the final is in). Listed first. */
+  {const A=AND();if(A){const lk=Date.parse(A.lock),t=NOW(),open=t<lk,fin=!!(A.res||{}).final;
+    const one=(kind,ready,stale)=>{const key=`${kind}:${A.season}`;return {key,kind,wid:null,wk:null,ready:!!ready&&!stale,stale:!!stale,at:posted[key]||null,label:GM_KINDS[kind][0],when:GM_KINDS[kind][1],sk:!!gmSkipped()[key]}};
+    out.unshift(one("an",open,!open),one("anr",open&&gmDayGap(t,lk)<=1,!open),one("anl",!open,fin),one("anf",fin,false))}}
   /* Playoff bracket one-offs (item 2, Dec 6): the opener (ready until the lock), lock day last call, and the locked card
      (ready after the lock until the first result is in). Listed first. */
   {const K=BKD();if(K){const lk=Date.parse(K.lock),t=NOW(),open=t<lk,first=Object.keys(K.res||{}).length>0;
@@ -2216,12 +2256,13 @@ const PROTO_DOT=false;
    Wed: Picks live. Sat: Last call, then Locked once the lock passes. Sun: Final and recap. The optional Monday Preview never lights it. */
 const GM_DAY={live:3,fri:5,last:6,lock:6,final:0};
 function gmDue(now=NOW()){const d=new Date(now).toLocaleString("en-US",{timeZone:TZ,weekday:"short"});const dow=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].indexOf(d);
-  return gmQueue().some(x=>x.ready&&!x.at&&(gmDayOf(x)===dow||/^(aw|bk)/.test(x.kind)))}
+  return gmQueue().some(x=>x.ready&&!x.at&&(gmDayOf(x)===dow||/^(aw|bk|an)/.test(x.kind)))}
 function gmNext(){const Q=gmQueue().filter(x=>!x.ahead);return Q.find(x=>x.ready&&!x.at)||Q.find(x=>!x.stale&&!x.at)||{ready:false}}
 /* Special contests coming up soon, for the Friday reminder (Benton, Nov 19: remind them of any contest outside the standard picks).
    Only real contests that are open and lock within 10 days. Add Army-Navy, Bowl Blitz, and the CFP bracket here once they are real. */
-function gmSoon(now=NOW()){const out=[];const A=AWD();const K=BKD();
-  if(K&&bkOpen(now)&&Date.parse(K.lock)-now<=10*864e5)out.push({ic:"🏈",label:"Playoff bracket",text:`Pick all 11 games on the Playoffs tab. ${K.n} in so far. Locks ${kick(K.lock)}.`});
+function gmSoon(now=NOW()){const out=[];const A=AWD();const K=BKD();const N=AND();
+  if(N&&anOpen(now)&&Date.parse(N.lock)-now<=10*864e5)out.push({ic:"⚓",label:"Army-Navy",text:`Predict the halftime and final score on the Army-Navy tab. ${N.n} in so far. Locks ${kickD(N.lock)}.`});
+  if(K&&bkOpen(now)&&Date.parse(K.lock)-now<=10*864e5)out.push({ic:"🏈",label:"Playoff bracket",text:`Pick all 11 games on the Playoffs tab. ${K.n} in so far. Locks ${kickD(K.lock)}.`});
   if(A&&awOpen()&&Date.parse(A.lock)-now<=10*864e5)out.push({ic:"🏆",label:"Award Watch",text:`Pick ${A.list.length} award winners on the Awards tab. ${A.n} in so far. Locks ${kick(A.lock)}.`});
   return out}
 /* Whole days between two moments, by the Central calendar. */
@@ -2267,15 +2308,42 @@ function gmFun(it,w){const strip=x=>String(x).replace(/\.$/,"");
 function gmModel(it){
   const w=state.weeks[it.wid];const M={league:(state.config&&state.config.name)||"Tator's Picks",kick:`Week ${it.wk}`,title:"",sub:"",rows:[],games:[],foot:""};
   const row=(ic,label,text,tone)=>M.rows.push({ic,label,text,tone});
+  if(/^an[rlf]?$/.test(it.kind)){const A=AND(),act=gmActive(),L=anLineInfo(),R=A.res||{},b=anBot();
+    const kickT=new Date(A.kick).toLocaleString("en-US",{timeZone:TZ,weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})+" CT";
+    const how="The right winner first, then the closest final score, then the closest halftime score.";
+    if(it.kind==="an"){M.kick="New contest · America's Game";M.title="Army-Navy";M.sub=`Lock: ${kickD(A.lock)}`;M.confetti=true;
+      row("🎯","Call two scores","Your halftime score and your final score, Army first. Straight up: the spread does not count.","gold");
+      row("🏆","How to win",how,"purple");
+      row("📺","Kickoff",`${kickT} on CBS, MetLife Stadium.`,"blue");
+      if(L)row("📊","For information",`${anFav(L.ln)}${L.src==="line"?"":` (${L.src})`}${A.total!=null?`, total ${A.total}`:""}.`);
+      M.foot="Army-Navy tab in the app 👉";return M}
+    if(it.kind==="anr"){const left=act.length-A.n;M.kick="Army-Navy · Last call";M.title="Last call";M.sub=`Lock: ${kickD(A.lock)}`;
+      row("📝","In so far",`${A.n} of ${act.length} pickers. ${left>0?`${left} still out.`:"Everyone is in!"}`,"gold");
+      row("🏆","How to win",how,"purple");
+      row("📺","Kickoff",`${kickT} on CBS.`,"blue");
+      M.foot="Army-Navy tab in the app 👉";return M}
+    const P=Object.entries(A.picks||{}).filter(([p])=>!removed().includes(p)).map(([,d])=>d);
+    if(it.kind==="anl"){const army=P.filter(d=>d.fa>d.fn).length,avg=k=>P.length?Math.round(P.reduce((x,d)=>x+d[k],0)/P.length):0;
+      M.kick="Army-Navy · Locked";M.title="Calls are locked";M.sub=`${P.length} entr${P.length===1?"y":"ies"} in. Every call is public now.`;
+      if(P.length)row("📊","The room",`${army} took Army, ${P.length-army} took Navy.`,"gold");
+      if(P.length)row("🎯","Average call",`Army ${avg("fa")}, Navy ${avg("fn")}.`,"blue");
+      row("🤖","The Computer",`Army ${b.fa}, Navy ${b.fn}. Halftime ${b.ha}-${b.hn}.`);
+      M.foot="Every call is on the Army-Navy tab 👉";return M}
+    const f=R.final,h=R.half,ch=(A.champs||{})[A.season]||[];
+    M.kick="Army-Navy · Final";M.title=ch.length?(ch.length>1?"We have co-winners!":`${nm(ch[0]).replace(/\.$/,"")} wins Army-Navy!`):"That's final!";M.sub=`${f[0]>f[1]?"Army":"Navy"} wins, ${Math.max(...f)}-${Math.min(...f)}.`;M.confetti=true;
+    if(ch.length)row("🏆",ch.length>1?"Co-winners":"Winner",gmAnd(ch),"gold");
+    row("🏈","Final",`Army ${f[0]}, Navy ${f[1]}${h?`. Halftime ${h[0]}-${h[1]}`:""}.`,"blue");
+    row("📊","The room",`${P.filter(d=>(d.fa>d.fn)===(f[0]>f[1])).length} of ${P.length} called the winner.`,"purple");
+    M.foot="Full standings on the Army-Navy tab 👉";return M}
   if(it.kind==="bk"||it.kind==="bkr"||it.kind==="bkl"){const K=BKD(),act=gmActive(),seed=n=>`${n} ${K.field[n-1]}`;
-    if(it.kind==="bk"){M.kick="New contest · Playoff bracket";M.title="The bracket is open";M.sub=`Lock: ${kick(K.lock)}`;M.confetti=true;
+    if(it.kind==="bk"){M.kick="New contest · Playoff bracket";M.title="The bracket is open";M.sub=`Lock: ${kickD(K.lock)}`;M.confetti=true;
       row("🏈","The field is set",`1 ${K.field[0]}, 2 ${K.field[1]}, 3 ${K.field[2]}, and 4 ${K.field[3]} have byes. Round 1 is Dec 18 and 19.`,"gold");
       row("📝","Pick every game","All 11 games, straight up, plus the title game total. It saves as you tap.","blue");
       row("📈","Scoring","Rounds score 1, 2, 4, and 8. A perfect bracket is 28. No re-picks.","purple");
-      row("⏰","One lock",`${kick(K.lock)}, 15 minutes before ${seed(9)} at ${seed(8)}.`,"red");
+      row("⏰","One lock",`${kickD(K.lock)}, 15 minutes before ${seed(9)} at ${seed(8)}.`,"red");
       M.games=[["Fri Dec 18",9,8],["Sat Dec 19",12,5],["Sat Dec 19",10,7],["Sat Dec 19",11,6]].map(([d,a,h])=>({away:K.field[a-1],ar:a,ac:teamLook(K.field[a-1]).c1,home:K.field[h-1],hr:h,hc:teamLook(K.field[h-1]).c1,at:"at",line:d}));
       M.foot="Playoffs tab in the app 👉";return M}
-    if(it.kind==="bkr"){const left=act.length-K.n;M.kick="Playoff bracket · Last call";M.title="Last call";M.sub=`Lock: ${kick(K.lock)}`;
+    if(it.kind==="bkr"){const left=act.length-K.n;M.kick="Playoff bracket · Last call";M.title="Last call";M.sub=`Lock: ${kickD(K.lock)}`;
       row("📝","In so far",`${K.n} of ${act.length} pickers. ${left>0?`${left} still out.`:"Everyone is in!"}`,"gold");
       row("🎯","Don't forget","The title game total breaks ties. A bracket with picks missing scores 0 on those games.","red");
       row("📈","Scoring","Rounds score 1, 2, 4, and 8. A perfect bracket is 28.","purple");
@@ -2529,7 +2597,7 @@ function render(){
     if(state.preview){$("#weekLine").textContent=`Week ${state.preview.week} preview · Picks are not open yet`;setB("Preview","plain")}
     else if(state.upcoming){$("#weekLine").textContent=`Week ${state.upcoming.week} slate drops soon.${lf?" Week "+lf.week+" is final.":""}`;setB("Slate coming","plain")}
     else{$("#weekLine").textContent=lf?`Week ${lf.week} is final. The next slate drops Tuesday.`:"The first slate drops Tuesday.";setB("Off week","plain")}}
-  if(state.view==="picks"){renderPicks();if(state.preview)$("#v-picks").insertAdjacentHTML("afterbegin",previewPanel());const cw=curWeek();const ban=isRookie()||(cw&&(cw.status==="open"||cw.status==="draft"))?"":recapBanner();if(ban)$("#v-picks").insertAdjacentHTML("afterbegin",ban);const ab=awBanner();if(ab)$("#v-picks").insertAdjacentHTML("afterbegin",ab);const kb=bkBanner();if(kb)$("#v-picks").insertAdjacentHTML("afterbegin",kb)}
+  if(state.view==="picks"){renderPicks();if(state.preview)$("#v-picks").insertAdjacentHTML("afterbegin",previewPanel());const cw=curWeek();const ban=isRookie()||(cw&&(cw.status==="open"||cw.status==="draft"))?"":recapBanner();if(ban)$("#v-picks").insertAdjacentHTML("afterbegin",ban);const ab=awBanner();if(ab)$("#v-picks").insertAdjacentHTML("afterbegin",ab);const kb=bkBanner();if(kb)$("#v-picks").insertAdjacentHTML("afterbegin",kb);const nb=anBanner();if(nb)$("#v-picks").insertAdjacentHTML("afterbegin",nb)}
   if(state.view==="picks"){const rk=$("#rookie");if(rk&&rk.parentNode.firstElementChild!==rk)rk.parentNode.prepend(rk)}
   /* Scoreboard tab (item 48): shows from the lock until the week goes final. The dot shows while one of our games is live. */
   {const on=boardOn();$("#sbTab").hidden=!on;$("#sbTab").classList.toggle("hot",on&&boardLive());
@@ -2541,7 +2609,8 @@ function render(){
   if(state.view==="survivor")renderSurvivor();
   if(state.view==="playoffs")renderBracket();
   if(state.view==="commish")renderCommish();
-  if(state.isOwner){bwState();$("#bowlsTab").classList.toggle("hot",PROTO_DOT&&!bwDone());anState();$("#anTab").classList.toggle("hot",PROTO_DOT&&!anDone())}
+  if(state.isOwner){bwState();$("#bowlsTab").classList.toggle("hot",PROTO_DOT&&!bwDone());}
+  $("#anTab").classList.toggle("hot",anOpen()&&!anDone());
   /* Picks gets the action dot while a week is open and this login has no saved sheet. */
   $("#awTab").classList.toggle("hot",awOpen()&&!awDone());
   $("#poTab").classList.toggle("hot",bkOpen()&&!bkDone());
@@ -2928,6 +2997,8 @@ function gcExpired(c,now=NOW()){if(now-Date.parse(c.at)>8*864e5)return true;cons
   switch(c.kind){
     case "aw":case "awr":return !awOpen();
     case "bk":case "bkr":return !bkOpen();
+    case "an":case "anr":return !anOpen();
+    case "anl":return !AND()||!!(AND().res||{}).final;
     case "bkl":return !BKD()||Object.keys(BKD().res||{}).length>0;
     case "awl":return !AWD()||Object.keys(AWD().res||{}).length>0;
     case "pv":return !!w&&w.status!=="draft";
@@ -3246,7 +3317,7 @@ function bkSave(){clearTimeout(BK_T);BK_T=setTimeout(async()=>{const seq=++BK_SE
   if(seq!==BK_SEQ)return;
   if(r&&r.ok){const K=BKD();if(K)K.mine=r.bracket;state.bkMine=null;const s=$("#bkSaved");if(s)s.textContent="Saved.";$("#poTab").classList.toggle("hot",bkOpen()&&!bkDone())}
   else{toast((r&&r.error)||"Your bracket did not save. Try again.");state.bkMine=null;refresh()}},400)}
-function bkBanner(){const K=BKD();if(!K||!bkOpen())return "";const m=bkMine(),n=Object.keys(m.picks||{}).length,lk=esc(kick(K.lock));
+function bkBanner(){const K=BKD();if(!K||!bkOpen())return "";const m=bkMine(),n=Object.keys(m.picks||{}).length,lk=esc(kickD(K.lock));
   const t=bkDone()?`Your playoff bracket is in. Change it until ${lk}.`:`Playoff bracket: pick all 11 games and the title game total. ${n?`${n} of 11 picked. `:""}Locks ${lk}.`;
   return `<a class="awban${bkDone()?"":" due"}" href="#playoffs"><span aria-hidden="true">🏈</span><span>${t}</span><span aria-hidden="true">›</span></a>`}
 function brkHolder(v){return typeof v==="number"?`${v}`:v[0]==="f"?(()=>{const g=BRK.find(x=>x.id===v);return `${g.a} v ${g.b} winner`})():v[0]==="q"?"Quarterfinal winner":"Semifinal winner"}
@@ -3287,13 +3358,13 @@ function renderBracket(force){const el=$("#v-playoffs"),ae=document.activeElemen
   const B={picks:mine.picks||{},res,lock:!open,out};
   const scroll=$("#brkScroll"),left=scroll?scroll.scrollLeft:0;
   const made=BRK.filter(g=>B.picks[g.id]).length,done=BRK.every(g=>res[g.id]);
-  const pill=open?`Locks ${esc(kick(K.lock))}`:done&&K.tbAns!=null?"Final":"Locked";
+  const pill=open?`Locks ${esc(kickD(K.lock))}`:done&&K.tbAns!=null?"Final":"Locked";
   const rounds=BRKR.map((x,r)=>{const all=BRK.filter(g=>g.r===r),n=all.filter(g=>B.picks[g.id]).length;return `<button type="button" data-brkgo="${r}"${n===all.length?' class="done"':""}>${x.s}<span>${n} of ${all.length}</span></button>`}).join("");
   const rows=F.seeds.map(t=>`<tr><td class="num">${t.seed}</td><td class="tmc">${tChip(t.team)}<span>${esc(t.team)}</span></td><td class="num">${t.rank||"NR"}</td><td class="num">${esc(t.record)}</td><td>${t.seed<=4?'<span class="pill">Bye</span>':t.seed<=8?"Hosts round 1":"Road, round 1"}${out.has(t.seed)?' <span class="pill bkoutp">Out</span>':""}</td></tr>`).join("");
   const who=!open&&ids.length?`<div class="bar"><label class="note">Bracket <select id="bkWho">${[state.uid,...ids.filter(p=>p!==state.uid)].filter(p=>(K.picks||{})[p]).map(p=>`<option value="${esc(p)}"${p===(view||state.uid)?" selected":""}>${esc(p===state.uid?"Mine":nm(p))}</option>`).join("")}</select></label></div>`:"";
   const head=`<div class="brktop"><h2>Playoff Bracket</h2><span class="brkproto">${pill}</span></div>`;
   const intro=open?`<p class="note"><b>The ${esc(K.season)} field is set.</b> Pick the winner of all 11 games and the title game total. Your bracket saves as you tap, and you can change it until the lock. Nobody sees anyone else's bracket until then.</p><p class="note" style="margin-top:6px">${K.n} picker${K.n===1?"":"s"} in so far.</p>`
-    :`<p class="note">Locked ${esc(kick(K.lock))}. Every bracket is public now. Green is a right pick, red a wrong one, and gray a team already knocked out.</p>`;
+    :`<p class="note">Locked ${esc(kickD(K.lock))}. Every bracket is public now. Green is a right pick, red a wrong one, and gray a team already knocked out.</p>`;
   const entered=state.isOwner&&open&&K.entered?`<p class="note" style="margin-top:6px"><b>In so far (commissioner only):</b> ${Object.entries(K.entered).map(([p,n])=>`${esc(nm(p))} ${n>=12?"✓":`${n} of 12`}`).join(", ")||"none yet"}.</p>`:"";
   el.innerHTML=`<div class="panel">${head}${intro}${entered}${who}</div>
     <div class="brkrounds" aria-label="Rounds">${rounds}</div>${brkTrees(F,B)}
@@ -4023,7 +4094,7 @@ function renderPlayers(){
 /* Past picks, career wins, personal insights, and Beat the close. Every panel reads a data object D,
    so each panel can be tested with any data. The Computer gets no history here. */
 function realStats(){const cfg=state.config||{};return {wids:countedWeeks(),week:k=>state.weeks[k],players:k=>weekPlayers(k),closing:state.closing||{},
-  done:s=>seasonOver(s),survivor:s=>s===cfg.season?survRuns().map(r=>survivorChampions(r)).filter(l=>l.length):[],bowl:()=>[],cfp:s=>((state.bracket&&state.bracket.champs)||{})[s]||[],armynavy:()=>[],award:s=>((state.awards&&state.awards.champs)||{})[s]||[]}}
+  done:s=>seasonOver(s),survivor:s=>s===cfg.season?survRuns().map(r=>survivorChampions(r)).filter(l=>l.length):[],bowl:()=>[],cfp:s=>((state.bracket&&state.bracket.champs)||{})[s]||[],armynavy:s=>((state.armynavy&&state.armynavy.champs)||{})[s]||[],award:s=>((state.awards&&state.awards.champs)||{})[s]||[]}}
 /* Champions of one run: everyone alive after the run's last week, else the last ones out. Each run is its own career win (Benton, Nov 15). */
 function survivorChampions(run=survRunNow()){const e=survEnd(run);if(e)return [e.pid];const G=survivorGrid(run);if(!G||!G.weeks.length)return [];const last=state.weeks[G.weeks[G.weeks.length-1]];if(last.status!=="final"||!survivorFinalWeek(last.id))return [];
   const rows=G.rows.filter(r=>r.pid!==BOT);const alive=rows.filter(r=>r.alive);if(alive.length)return alive.map(r=>r.pid);const lw=Math.max(...rows.map(r=>r.outWeek||0));return rows.filter(r=>r.outWeek===lw).map(r=>r.pid)}

@@ -8,6 +8,7 @@ import { runJob, dismissFlag, clearLiveFlags, liveCfg, LIVE_LIMITS, JOB_NAMES, t
 import { captureRobo } from "../lib/robo.js";
 import { AW_LIST, AW_TB_MAX, awardCfg, awardLock, saveAwardChamps } from "../lib/awards.js";
 import { BK_GAMES, BK_TB_MAX, bracketCfg, saveBracketChamps } from "../lib/bracket.js";
+import { anCfg, saveAnChamps } from "../lib/armynavy.js";
 
 const BY = "Commissioner";
 
@@ -320,6 +321,47 @@ async function act(res, me, b) {
         await addLog(BY, w ? "Entered an Award Watch winner" : "Cleared an Award Watch winner", w ? `${a.n}: ${w}` : a.n);
         return send(res, 200, { ok: true });
       }
+      case "armynavy": {
+        // Army-Navy (item 31): move the lock (no button); set the line and total for information (any time); after the
+        // lock, enter or clear the halftime or final score as [army, navy]. Each change logs publicly.
+        const kv = (await getKv("armynavy", null)) || {};
+        const cfg = await anCfg();
+        if (b.lock) {
+          if (!Number.isFinite(Date.parse(b.lock))) return fail(res, 400, "Give the lock as a date and time.");
+          kv.lock = new Date(b.lock).toISOString();
+          await setKv("armynavy", kv);
+          await addLog(BY, "Moved the Army-Navy lock", kv.lock);
+          return send(res, 200, { ok: true });
+        }
+        if ("line" in b || "total" in b) {
+          const num = (v, lo, hi) => (v === "" || v == null ? null : Number(v));
+          const line = num(b.line), total = num(b.total);
+          if ((line != null && (!Number.isFinite(line) || Math.abs(line) > 60)) || (total != null && (!Number.isFinite(total) || total < 0 || total > 150))) return fail(res, 400, "Give the line and total as numbers.");
+          if ("line" in b) { if (line == null) delete kv.line; else kv.line = line; }
+          if ("total" in b) { if (total == null) delete kv.total; else kv.total = total; }
+          await setKv("armynavy", kv);
+          await addLog(BY, "Set the Army-Navy line", `${kv.line == null ? "no line" : `Army ${kv.line > 0 ? "+" : ""}${kv.line}`}, total ${kv.total ?? "none"}`);
+          return send(res, 200, { ok: true });
+        }
+        if (Date.now() < Date.parse(cfg.lock)) return fail(res, 409, "Scores go in after the lock.");
+        const which = b.half !== undefined ? "half" : b.final !== undefined ? "final" : null;
+        if (!which) return fail(res, 400, "Nothing to change.");
+        const v = b[which];
+        kv.res = { ...(kv.res || {}) };
+        if (v == null || v === "") delete kv.res[which];
+        else {
+          const s = Array.isArray(v) ? v.map(Number) : [];
+          if (s.length !== 2 || !s.every((n) => Number.isInteger(n) && n >= 0 && n <= 99)) return fail(res, 400, "Give the score as two whole numbers, Army first.");
+          if (which === "final" && s[0] === s[1]) return fail(res, 400, "A final score cannot be a tie.");
+          kv.res[which] = s;
+        }
+        const c2 = { ...cfg, res: kv.res, champs: kv.champs };
+        await saveAnChamps(c2);
+        kv.champs = c2.champs;
+        await setKv("armynavy", kv);
+        await addLog(BY, kv.res[which] ? `Entered the Army-Navy ${which === "half" ? "halftime" : "final"} score` : `Cleared the Army-Navy ${which === "half" ? "halftime" : "final"} score`, kv.res[which] ? `Army ${kv.res[which][0]}, Navy ${kv.res[which][1]}` : "");
+        return send(res, 200, { ok: true });
+      }
       case "bracket": {
         // CFP bracket (item 2): move the lock (no button), or after the lock enter or clear a game's winner (by seed)
         // or the title game total. Each change recounts the champions and logs publicly.
@@ -360,7 +402,7 @@ async function act(res, me, b) {
       case "gmPosted": {
         // GroupMe tab: mark an announcement posted, or undo it. Private to the commissioner, so no public log entry.
         const key = String(b.key || "");
-        if (!(/^(pv|live|fri|last|lock|final):\d{4}-w\d{1,2}$/.test(key) || /^aw[rl]?:\d{4}$/.test(key) || /^bk[rl]?:\d{4}$/.test(key))) return fail(res, 400, "Unknown post.");
+        if (!(/^(pv|live|fri|last|lock|final):\d{4}-w\d{1,2}$/.test(key) || /^aw[rl]?:\d{4}$/.test(key) || /^bk[rl]?:\d{4}$/.test(key) || /^an[rlf]?:\d{4}$/.test(key))) return fail(res, 400, "Unknown post.");
         const gm = await getKv("groupme", { posted: {} });
         gm.posted = gm.posted || {};
         gm.skipped = gm.skipped || {};

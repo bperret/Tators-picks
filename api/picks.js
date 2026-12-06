@@ -4,6 +4,7 @@ import { readBody, send, fail, currentPlayer } from "../lib/http.js";
 import { getConfig, effectiveStatus, checkSheet, saveNote } from "../lib/league.js";
 import { saveAwardPicks } from "../lib/awards.js";
 import { saveBracket } from "../lib/bracket.js";
+import { saveAn } from "../lib/armynavy.js";
 
 export default async function handler(req, res) {
   try {
@@ -17,6 +18,12 @@ export default async function handler(req, res) {
       const r = await saveAwardPicks(me, b.awards);
       if (r.error) return fail(res, r.status, r.error);
       return send(res, 200, { ok: true, awards: r.data });
+    }
+    // Army-Navy (item 31): its own entry, its own lock.
+    if (b.armynavy) {
+      const r = await saveAn(me, b.armynavy);
+      if (r.error) return fail(res, r.status, r.error);
+      return send(res, 200, { ok: true, armynavy: r.data });
     }
     // CFP bracket (item 2): its own sheet, its own lock.
     if (b.bracket) {
