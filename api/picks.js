@@ -5,6 +5,7 @@ import { getConfig, effectiveStatus, checkSheet, saveNote } from "../lib/league.
 import { saveAwardPicks } from "../lib/awards.js";
 import { saveBracket } from "../lib/bracket.js";
 import { saveAn } from "../lib/armynavy.js";
+import { saveBowls } from "../lib/bowls.js";
 
 export default async function handler(req, res) {
   try {
@@ -24,6 +25,12 @@ export default async function handler(req, res) {
       const r = await saveAn(me, b.armynavy);
       if (r.error) return fail(res, r.status, r.error);
       return send(res, 200, { ok: true, armynavy: r.data });
+    }
+    // Bowl Pick 'em (item 3): its own sheet, its own lock.
+    if (b.bowls) {
+      const r = await saveBowls(me, b.bowls);
+      if (r.error) return fail(res, r.status, r.error);
+      return send(res, 200, { ok: true, bowls: r.data });
     }
     // CFP bracket (item 2): its own sheet, its own lock.
     if (b.bracket) {

@@ -9,6 +9,7 @@ import { captureRobo } from "../lib/robo.js";
 import { AW_LIST, AW_TB_MAX, awardCfg, awardLock, saveAwardChamps } from "../lib/awards.js";
 import { BK_GAMES, BK_TB_MAX, bracketCfg, saveBracketChamps } from "../lib/bracket.js";
 import { anCfg, saveAnChamps } from "../lib/armynavy.js";
+import { bowlCfg, saveBowlChamps } from "../lib/bowls.js";
 
 const BY = "Commissioner";
 
@@ -362,6 +363,52 @@ async function act(res, me, b) {
         await addLog(BY, kv.res[which] ? `Entered the Army-Navy ${which === "half" ? "halftime" : "final"} score` : `Cleared the Army-Navy ${which === "half" ? "halftime" : "final"} score`, kv.res[which] ? `Army ${kv.res[which][0]}, Navy ${kv.res[which][1]}` : "");
         return send(res, 200, { ok: true });
       }
+      case "bowls": {
+        // Bowl Pick 'em (item 3): move the lock (no button); before the lock, change a bowl's line or total; after the lock,
+        // enter a final score (a, h), void a bowl, or clear a result. A hand result is never overwritten by ESPN.
+        // Each change recounts the champions and logs publicly.
+        const kv = (await getKv("bowls", null)) || {};
+        const cfg = await bowlCfg();
+        if (b.lock) {
+          if (!Number.isFinite(Date.parse(b.lock))) return fail(res, 400, "Give the lock as a date and time.");
+          kv.lock = new Date(b.lock).toISOString();
+          await setKv("bowls", kv);
+          await addLog(BY, "Moved the Bowl Pick 'em lock", kv.lock);
+          return send(res, 200, { ok: true });
+        }
+        const g = cfg.games.find((x) => x.id === b.g);
+        if (!g) return fail(res, 400, "Unknown bowl.");
+        if ("line" in b || "total" in b) {
+          if (Date.now() >= Date.parse(cfg.lock)) return fail(res, 409, "Lines are final once Bowl Pick 'em locks.");
+          const line = "line" in b ? Number(b.line) : g.line, total = "total" in b ? Number(b.total) : g.total;
+          if (!Number.isFinite(line) || Math.abs(line) > 60 || Math.abs(line % 1) !== 0.5) return fail(res, 400, "Give the line as a half point, like -3.5.");
+          if (!Number.isFinite(total) || total < 0 || total > 150) return fail(res, 400, "Give the total as a number.");
+          kv.lines = { ...(kv.lines || {}), [g.id]: line };
+          kv.totals = { ...(kv.totals || {}), [g.id]: total };
+          await setKv("bowls", kv);
+          const fav = line < 0 ? `${g.h} ${line}` : `${g.a} ${-line}`;
+          await addLog(BY, "Changed a bowl line", `${g.name}: ${fav}, total ${total}`);
+          return send(res, 200, { ok: true });
+        }
+        if (Date.now() < Date.parse(cfg.lock)) return fail(res, 409, "Results go in after Bowl Pick 'em locks.");
+        kv.res = { ...(kv.res || {}) };
+        let what;
+        if (b.clear) { delete kv.res[g.id]; what = ["Cleared a bowl result", g.name]; }
+        else if (b.void) { kv.res[g.id] = { void: true, src: "hand" }; what = ["Voided a bowl", `${g.name} scores for nobody`]; }
+        else {
+          const a = Number(b.a), h = Number(b.h);
+          if (![a, h].every((n) => Number.isInteger(n) && n >= 0 && n <= 150)) return fail(res, 400, "Give both scores as whole numbers.");
+          if (a === h) return fail(res, 400, "A final score cannot be a tie.");
+          kv.res[g.id] = { a, h, src: "hand" };
+          what = ["Entered a bowl final", `${g.name}: ${g.a} ${a}, ${g.h} ${h}`];
+        }
+        const c2 = { ...cfg, res: kv.res, champs: kv.champs, tbId: kv.tbId || cfg.tbId };
+        await saveBowlChamps(c2);
+        kv.champs = c2.champs;
+        await setKv("bowls", kv);
+        await addLog(BY, what[0], what[1]);
+        return send(res, 200, { ok: true });
+      }
       case "bracket": {
         // CFP bracket (item 2): move the lock (no button), or after the lock enter or clear a game's winner (by seed)
         // or the title game total. Each change recounts the champions and logs publicly.
@@ -402,7 +449,7 @@ async function act(res, me, b) {
       case "gmPosted": {
         // GroupMe tab: mark an announcement posted, or undo it. Private to the commissioner, so no public log entry.
         const key = String(b.key || "");
-        if (!(/^(pv|live|fri|last|lock|final):\d{4}-w\d{1,2}$/.test(key) || /^aw[rl]?:\d{4}$/.test(key) || /^bk[rl]?:\d{4}$/.test(key) || /^an[rlf]?:\d{4}$/.test(key))) return fail(res, 400, "Unknown post.");
+        if (!(/^(pv|live|fri|last|lock|final):\d{4}-w\d{1,2}$/.test(key) || /^aw[rl]?:\d{4}$/.test(key) || /^bk[rl]?:\d{4}$/.test(key) || /^an[rlf]?:\d{4}$/.test(key) || /^(bw|bwr|pf):\d{4}$/.test(key) || /^ps:\d{4}-\d{2}-\d{2}$/.test(key))) return fail(res, 400, "Unknown post.");
         const gm = await getKv("groupme", { posted: {} });
         gm.posted = gm.posted || {};
         gm.skipped = gm.skipped || {};

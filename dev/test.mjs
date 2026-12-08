@@ -12,6 +12,7 @@ const { server, pg } = await startServer(PORT);
 await pg.query("create table if not exists kv (key text primary key, value jsonb not null)");
 await pg.query(`insert into kv (key, value) values ('bracket', '{"off":true}'::jsonb) on conflict (key) do update set value = excluded.value`);
 await pg.query(`insert into kv (key, value) values ('armynavy', '{"off":true}'::jsonb) on conflict (key) do update set value = excluded.value`);
+await pg.query(`insert into kv (key, value) values ('bowls', '{"off":true}'::jsonb) on conflict (key) do update set value = excluded.value`);
 const results = [];
 const check = (name, ok, extra = "") => { results.push([ok ? "PASS" : "FAIL", name, extra]); if (!ok) process.exitCode = 1; };
 
@@ -823,7 +824,7 @@ function sampleStats(){if(sampleStats.D)return sampleStats.D;let seed=11;const r
   const shares = await m.$$eval("#payRows tr td:nth-child(2)", (e) => e.map((x) => parseFloat(x.textContent)));
   check("payout shares add up to 100% at 13 weeks and 4 runs", shares.reduce((a, b) => a + b, 0) + 12 * 1 + 3 * 3.75 === 100, shares.join());
   check("pot starts at $2,000 and $600 for 1st", pay[0].includes("$2,000") && pay[2].includes("$600"), pay[0]);
-  check("Nov 20 plan: season 30/10/5, Conf Champ 5, Award Watch 1, Bowl winner 5, CFP 10/5", /Season standings · 1st30%/.test(pay[2]) && /Conference Champion Week · Winner5%/.test(pay[2]) && /Award Watch · Winner1%/.test(pay[2]) && /Bowl challenge · Winner5%/.test(pay[2]) && !/Bowl challenge · 2nd/.test(pay[2]) && /CFP bracket · 2nd5%/.test(pay[2]), pay[2]);
+  check("Nov 20 plan: season 30/10/5, Conf Champ 5, Award Watch 1, Bowl winner 5, CFP 10/5", /Season standings · 1st30%/.test(pay[2]) && /Conference Champion Week · Winner5%/.test(pay[2]) && /Award Watch · Winner1%/.test(pay[2]) && /Bowl Pick 'em · Winner5%/.test(pay[2]) && !/Bowl Pick 'em · 2nd/.test(pay[2]) && /CFP bracket · 2nd5%/.test(pay[2]), pay[2]);
   await m.fill("#payWeeks", "2"); await m.selectOption("#payBowl", "5");
   pay = await payTxt();
   check("scenario adds up: 2 weekly wins and the Bowl win is $140", pay[1].includes("$140") && pay[1].includes("+$40"), pay[1]);
@@ -838,7 +839,7 @@ function sampleStats(){if(sampleStats.D)return sampleStats.D;let seed=11;const r
   check("the calculator stops at 13 weeks and 4 runs", (await m.getAttribute("#payWeeks", "max")) === "13" && (await m.getAttribute("#payRuns", "max")) === "4");
   const contests = await m.$eval("#contests", (e) => e.textContent);
   check("Conference Champion Week moved out of Contests still to come and into the live rules (item 1)", !/<h3[^>]*>Conference Champion Week/.test(await m.$eval("#contests", (e) => e.innerHTML)) && /every FBS conference title game/.test(await m.$eval("#v-rules", (e) => e.textContent)));
-  check("the Rules page lists every planned contest", ["Bowl challenge", "Survivor in 2027"].every((x) => contests.includes(x)) && !contests.includes("CFP bracket") && !contests.includes("Army-Navy") && !contests.includes("Second Survivor run"));
+  check("the Rules page lists every planned contest", ["Survivor in 2027"].every((x) => contests.includes(x)) && !contests.includes("Bowl") && !contests.includes("CFP bracket") && !contests.includes("Army-Navy") && !contests.includes("Second Survivor run"));
   { const sv = await m.$eval("#v-rules", (e) => e.textContent);
     check("the live Survivor rules explain Run 2's conference lock in plain words", /Run 2 twist, the conference lock/.test(sv) && /whole conference/.test(sv) && /Notre Dame burns the Independents/.test(sv) && /free pick/.test(sv)); }
   await m.click('[data-paybuy="25"]'); pay = await payTxt();
@@ -1032,6 +1033,8 @@ function sampleStats(){if(sampleStats.D)return sampleStats.D;let seed=11;const r
           out.trendTop = !!dot && !!y1 && Math.abs(+dot.getAttribute("cy") - +y1.getAttribute("y1")) < 0.01; }
         out.order = fs.indexOf("season") > -1 && fs.indexOf("week") > fs.indexOf("season"); out.medals = st.querySelectorAll("table.szt .medal").length; out.wkHead = (st.querySelector('details[data-fold="week"] summary') || {}).textContent || ""; }
       const cv = document.createElement("canvas"); out.gmH = Math.ceil(window.tpGM.gmDraw(cv.getContext("2d"), M, 0)); out.gmMax = window.tpGM.GM_MAXH; }
+    { const R = window.tpRecap; out.off = R.offSeason(); const f = document.createRange().createContextualFragment(R.offPanel()); out.offTxt = f.textContent; out.offPod = f.querySelectorAll(".offpod li").length;
+      renderPicks(); out.offPicks = !!document.querySelector("#v-picks .offhero") && !document.querySelector("#v-picks .game"); }
     out.ironSeason = ironSeasons(realStats(), "c");
     state.reveals["2026-w21"].players.late = { sel: all("home"), tb: 1 }; state.names.late = "Lou Vee";
     const lateD = realStats(); out.ironLate = ironOf(lateD, "late", 2026); out.ironLateSeason = ironSeasons(lateD, "late");
@@ -1072,6 +1075,7 @@ function sampleStats(){if(sampleStats.D)return sampleStats.D;let seed=11;const r
   check("Your week has record, best pick, worst beat, and rank move", race.yw.w === 1 && race.yw.l === 3 && race.yw.best === "x3" && race.yw.was != null && race.yw.now != null && !!race.yw.worst, JSON.stringify(race.yw));
   check("Your week shows up to two personal facts, picked from the pool", race.facts.length === 2 && race.factRows === 2 && race.allFacts.includes("wolf") && race.allFacts.includes("crowd") && race.allFacts.includes("rival") && /Lone wolf/.test(race.facts[0]), JSON.stringify([race.facts, race.allFacts]));
   check("the season finale crowns a champion once Conference Champion Week is final, and not before", !!race.champ && race.champ.ids.length >= 1 && race.champ.rk === null && race.champ.pod >= 1, JSON.stringify(race.champ));
+  check("once the season is over, Picks shows the final podium, a note for next year, and no sheet", race.off && race.offPicks && race.offPod === 3 && /That's a wrap on 2026/.test(race.offTxt) && /🥇/.test(race.offTxt) && /In 2027 the stakes are real/.test(race.offTxt) && /enters 2027 as the champ to beat/.test(race.offTxt), race.offTxt);
   check("the finale Recap leads with the champion and folds the week closed", race.champFirst && /Season Champion/.test(race.champHero) && race.weekFold && /Final standings/.test(race.champText) && !/undefined|NaN/.test(race.champText), race.champHero);
   check("the finale GroupMe card crowns the champ and fits an iPhone screen", /champion/.test(race.gm.title) && race.gm.champ && race.gm.champ.name && race.gmH <= race.gmMax && !race.gm.rows.includes("Hot week") && !/undefined|NaN/.test(JSON.stringify(race.gm)), JSON.stringify([race.gm, race.gmH]));
   check("Rank by week ends with the champion at No. 1, the same rank as Standings", race.trendTop === true, String(race.trendTop));
@@ -1152,43 +1156,80 @@ function sampleStats(){if(sampleStats.D)return sampleStats.D;let seed=11;const r
   check("the quick row keeps all 20 emojis in a new order on each load", qa.length === 20 && qb.length === 20 && [...qa].sort().join() === [...qb].sort().join() && qa.join() !== qb.join(), qa.join("") + " / " + qb.join(""));
   await m.evaluate(() => (location.hash = "#picks")); await m.waitForTimeout(100);
 
-  // ---- Bowl challenge prototype ----
-  check("pickers do not see the Bowl Blitz tab", await m.isHidden("#bowlsTab"));
-  await m.evaluate(() => (location.hash = "#bowls")); await m.waitForTimeout(150);
-  check("a picker cannot open the Bowl Blitz tab", (await m.isVisible("#v-picks")) && !(await m.isVisible("#v-bowls")));
-  await m.evaluate(() => (location.hash = "#picks")); await m.waitForTimeout(100);
-  check("the commissioner sees the Bowl Blitz tab", await c.isVisible("#bowlsTab"));
-  await c.evaluate(() => (location.hash = "#bowls")); await c.waitForSelector("#v-bowls .game");
-  check("the prototype lists 35 bowls and no Celebration Bowl", (await c.locator("#v-bowls .game").count()) === 35 && !(await c.textContent("#v-bowls")).includes("Celebration"));
-  check("the tab is named Bowl Blitz", (await c.textContent("#bowlsTab")).trim() === "Bowl Blitz");
-  check("every bowl has an emoji and its own name color", await c.evaluate(() => { const n = [...document.querySelectorAll("#v-bowls .bwname")]; return n.length === 35 && n.every((x) => /^\S+ /.test(x.textContent) && x.style.getPropertyValue("--bc").startsWith("var(--bc-")) && new Set(n.map((x) => getComputedStyle(x).color)).size >= 8 }));
-  check("the tiebreaker bowl is pinned first", (await c.locator("#v-bowls .bwlist > .game").first().getAttribute("class")).includes("tbgame"));
-  check("the Bowl Blitz tab has no tiles", (await c.locator("#goFoot .gotile").count()) === 0);
-  check("the unfinished sheet shows no dot while the prototype dot is off", !(await c.getAttribute("#bowlsTab", "class") || "").includes("hot"));
-  const bwSides = () => c.locator('#v-bowls .side[data-bws="away"]');
-  await c.locator("#v-bowls .flagbtn").nth(2).click();
-  check("a field goal needs a pick first", (await c.getAttribute("#v-bowls .flagbtn >> nth=2", "aria-pressed")) === "false");
+  // ---- Bowl Pick 'em, the real contest (item 3, Dec 8) ----
+  await pg.query("delete from kv where key = 'bowls'");
+  const bwAdm = (body) => c.evaluate((b) => fetch("/api/admin", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) }).then((r) => r.json().then((j) => ({ s: r.status, j }))), body);
+  const bwOpenR = await bwAdm({ action: "bowls", lock: new Date(Date.now() + 4 * 864e5).toISOString() });
+  check("the commissioner can set the bowl lock", bwOpenR.s === 200, JSON.stringify(bwOpenR));
+  await m.reload(); await m.waitForSelector("#app:not([hidden])");
+  check("pickers see the Bowls tab once the contest is open", await m.isVisible("#bowlsTab") && (await m.textContent("#bowlsTab")).trim() === "Bowls");
+  check("the Bowls tab sits between Army-Navy and Playoffs", await m.evaluate(() => { const a = [...document.querySelectorAll("nav.tabs a")].map((x) => x.id); return a.indexOf("bowlsTab") === a.indexOf("anTab") + 1 && a.indexOf("poTab") === a.indexOf("bowlsTab") + 1; }));
+  check("the Bowls tab has a red dot until the sheet is complete", await m.evaluate(() => document.querySelector("#bowlsTab").classList.contains("hot")));
+  await m.evaluate(() => (location.hash = "#bowls")); await m.waitForSelector("#v-bowls .game");
+  check("the contest lists 36 bowls and no Celebration Bowl", (await m.locator("#v-bowls .game").count()) === 36 && !(await m.textContent("#v-bowls .bwlist")).includes("Celebration"));
+  check("every bowl has an emoji and its own name color", await m.evaluate(() => { const n = [...document.querySelectorAll("#v-bowls .bwname")]; return n.length === 36 && n.every((x) => /^\S+ /.test(x.textContent) && x.style.getPropertyValue("--bc").startsWith("var(--bc-")); }));
+  check("the tiebreaker bowl is pinned first", (await m.locator("#v-bowls .bwlist > .game").first().getAttribute("class")).includes("tbgame"));
+  check("bowls group under date headers", (await m.locator("#v-bowls .bwday").count()) >= 10);
+  check("the Bowls tab has no tiles", (await m.locator("#goFoot .gotile").count()) === 0);
+  check("the Computer's bowl picks stay hidden before the lock", !(await m.textContent("#v-bowls")).includes("Computer") || !(await m.evaluate(() => !!window.tpRecap.state.bowls.bot)));
+  const bwSides = () => m.locator('#v-bowls .side[data-bws="a"]');
+  await m.locator("#v-bowls .flagbtn").nth(2).click();
+  check("a field goal needs a pick first", (await m.getAttribute("#v-bowls .flagbtn >> nth=2", "aria-pressed")) === "false");
   await bwSides().nth(0).click();
-  check("each pick shows a white count", (await c.textContent("#toast")) === "You have picked 1 of 10 bowls." && (await c.getAttribute("#toast", "class")).includes("info"));
-  for (let i = 1; i < 10; i++) await bwSides().nth(i).click();
+  check("each pick shows a white count", (await m.textContent("#toast")) === "You have picked 1 of 10 bowls." && (await m.getAttribute("#toast", "class")).includes("info"));
+  for (let i = 1; i < 10; i++) { await bwSides().nth(i).click(); await m.waitForTimeout(30); }
   await bwSides().nth(10).click();
-  check("the 11th pick warns in yellow", (await c.textContent("#toast")).startsWith("You have 10 bowls") && !(await c.getAttribute("#toast", "class")).includes("info"));
-  check("an 11th pick is blocked", (await c.locator('#v-bowls .side[aria-pressed="true"]').count()) === 10 && (await c.textContent("#bwStat")).startsWith("10 of 10"));
-  await c.locator("#v-bowls .flagbtn").nth(2).click();
-  await c.fill("#bwTb", "55");
-  check("a full sheet clears the dot", (await c.textContent("#bwStat")).includes("Sheet complete") && !((await c.getAttribute("#bowlsTab", "class")) || "").includes("hot"));
-  await c.click('[data-bwf="mine"]');
-  check("My picks shows the 10 picks", (await c.locator('#v-bowls .side[aria-pressed="true"]').count()) === 10 && (await c.locator("#v-bowls .game").count()) <= 11);
-  await c.reload(); await c.waitForSelector("#app:not([hidden])"); await c.evaluate(() => (location.hash = "#bowls")); await c.waitForSelector("#v-bowls .game");
-  check("prototype picks survive a reload on this device", (await c.locator('#v-bowls .side[aria-pressed="true"]').count()) === 10);
-  await c.click('[data-bwph="final"]');
-  const bwFinal = await c.textContent("#v-bowls .bwt");
-  check("Final shows standings with the Computer unranked", bwFinal.includes("The Computer") && bwFinal.includes("You") && (await c.locator("#v-bowls .bwt tr", { hasText: "The Computer" }).locator("td").first().textContent()) === "—");
-  check("picks are read only after the lock", (await c.locator("#v-bowls .side:not([disabled])").count()) === 0);
-  await c.click('[data-bwph="live"]');
-  check("After lock shows some bowls not played yet", (await c.textContent("#v-bowls")).includes("Not played yet") && (await c.textContent("#v-bowls")).includes("Final:"));
-  check("the prototype adds no sideways scroll on a phone", (await c.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)) <= 0);
-  await c.click('[data-bwph="pre"]');
+  check("the 11th pick warns in yellow", (await m.textContent("#toast")).startsWith("You have 10 bowls") && !(await m.getAttribute("#toast", "class")).includes("info"));
+  check("an 11th pick is blocked", (await m.locator('#v-bowls .side[aria-pressed="true"]').count()) === 10 && (await m.textContent("#bwStat")).startsWith("10 of 10"));
+  await m.locator("#v-bowls .flagbtn").nth(2).click();
+  await m.fill("#bwTb", "55");
+  await m.waitForTimeout(900);
+  check("a full sheet clears the dot", (await m.textContent("#bwStat")).includes("Sheet complete") && !((await m.getAttribute("#bowlsTab", "class")) || "").includes("hot"));
+  const bwSrv = await m.evaluate(() => fetch("/api/state").then((r) => r.json()).then((d) => d.bowls.mine));
+  check("the sheet saves on the server as you tap", Object.keys(bwSrv.sel).length === 10 && bwSrv.tb === 55 && !!bwSrv.lock, JSON.stringify(bwSrv));
+  const bwBad = await m.evaluate(() => fetch("/api/picks", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ bowls: { sel: { b01: "a", b02: "h" }, lock: "b05" } }) }).then((r) => r.status));
+  check("a field goal on an unpicked bowl is refused", bwBad === 400, String(bwBad));
+  await m.click('[data-bwf="mine"]');
+  check("My picks shows the 10 picks", (await m.locator('#v-bowls .side[aria-pressed="true"]').count()) === 10 && (await m.locator("#v-bowls .game").count()) <= 11);
+  await m.click('[data-bwf="all"]');
+  await m.reload(); await m.waitForSelector("#app:not([hidden])"); await m.evaluate(() => (location.hash = "#bowls")); await m.waitForSelector("#v-bowls .game");
+  check("bowl picks survive a reload, from the server", (await m.locator('#v-bowls .side[aria-pressed="true"]').count()) === 10);
+  check("the bowl page adds no sideways scroll on a phone", (await m.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)) <= 0);
+  const bwLn = await bwAdm({ action: "bowls", g: "b01", line: -6.5, total: 54.5 });
+  check("the commissioner can change a line before the lock", bwLn.s === 200, JSON.stringify(bwLn));
+  const bwWhole = await bwAdm({ action: "bowls", g: "b01", line: -7 });
+  check("a whole number line is refused (half points only)", bwWhole.s === 400);
+  const bwEarly = await bwAdm({ action: "bowls", g: "b01", a: 20, h: 30 });
+  check("bowl results wait for the lock", bwEarly.s === 409);
+  { const G = await c.evaluate(async () => { await window.tpRecap.refresh(true); const T = window.tpRecap, G = window.tpGM; const Q = T.gmQueue().map((x) => x.kind); const M = G.gmModel({ kind: "bw", key: "bw:2026" }); const cv = document.createElement("canvas"); return { Q, title: M.title, h: Math.ceil(G.gmDraw(cv.getContext("2d"), M, 0)), max: G.GM_MAXH, soon: G.gmSoon().map((x) => x.label) }; });
+    check("GroupMe lists the Bowl Pick 'em opener and last call, and the opener fits an iPhone screen", G.Q.includes("bw") && G.Q.includes("bwr") && G.title === "Bowl Pick 'em" && G.h <= G.max, JSON.stringify(G));
+    check("the Friday card reminds pickers of Bowl Pick 'em", G.soon.includes("Bowl Pick 'em"), JSON.stringify(G.soon)); }
+  await bwAdm({ action: "bowls", lock: new Date(Date.now() - 60e3).toISOString() });
+  const bwLate = await m.evaluate(() => fetch("/api/picks", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ bowls: { sel: { b01: "a" } } }) }).then((r) => r.status));
+  check("the server refuses a bowl save after the lock", bwLate === 423, String(bwLate));
+  const bwLnLate = await bwAdm({ action: "bowls", g: "b02", line: -9.5 });
+  check("lines cannot change after the lock", bwLnLate.s === 409);
+  const mySel = bwSrv.sel, picked = Object.keys(mySel);
+  // The first picked bowl covers for the picker; the field goal bowl covers too; one more bowl is void.
+  const g1 = picked[0];
+  await bwAdm({ action: "bowls", g: g1, ...(mySel[g1] === "a" ? { a: 40, h: 10 } : { a: 10, h: 40 }) });
+  await bwAdm({ action: "bowls", g: bwSrv.lock, ...(mySel[bwSrv.lock] === "a" ? { a: 40, h: 10 } : { a: 10, h: 40 }) });
+  const bwVoid = await bwAdm({ action: "bowls", g: picked[3], void: true });
+  check("the commissioner can void a bowl", bwVoid.s === 200);
+  await m.reload(); await m.waitForSelector("#app:not([hidden])"); await m.evaluate(() => (location.hash = "#bowls")); await m.waitForSelector("#v-bowls .bwt");
+  const bwTbl = await m.textContent("#v-bowls .bwt");
+  check("after the lock, standings show with the Computer unranked", /The Computer/.test(bwTbl) && (await m.locator("#v-bowls .bwt tr", { hasText: "The Computer" }).locator("td").first().textContent()) === "—", bwTbl);
+  const myRow = await m.locator("#v-bowls .bwt tr.me td").allTextContents();
+  check("a right pick is 1 point and a right field goal is 3", myRow[3] === "4" && myRow[2] === "2-0", JSON.stringify(myRow));
+  check("picks are read only after the lock", (await m.locator("#v-bowls .side:not([disabled])").count()) === 0);
+  check("every sheet shows after the lock", /\(FG\)/.test(await m.textContent("#v-bowls .bwlist")) && /Void: scores for nobody/.test(await m.textContent("#v-bowls .bwlist")));
+  { const G = await c.evaluate(async () => { await window.tpRecap.refresh(true); const M = window.tpGM.gmModel({ kind: "ps", key: "ps:2026-12-20", wid: "2026-12-20", psi: 0 }); const cv = document.createElement("canvas"); return { title: M.title, rows: M.rows.map((r) => r.label), h: Math.ceil(window.tpGM.gmDraw(cv.getContext("2d"), M, 0)), max: window.tpGM.GM_MAXH }; });
+    check("the Sunday postseason standings card shows the bowl standings and fits an iPhone screen", G.title === "Postseason standings" && G.rows.some((r) => /Bowl Pick 'em ·/.test(r)) && G.h <= G.max, JSON.stringify(G)); }
+  check("the Computer's picks show after the lock", await m.evaluate(() => { const b = window.tpRecap.state.bowls.bot; return !!b && Object.keys(b.sel).length > 0 && Object.keys(b.sel).length <= 10; }));
+  await pg.query(`update kv set value = value || '{"off":true}'::jsonb where key = 'bowls'`);
+  await m.reload(); await m.waitForSelector("#app:not([hidden])"); await m.evaluate(() => (location.hash = "#picks")); await m.waitForTimeout(100);
+  await c.reload(); await c.waitForSelector("#app:not([hidden])");
+  check("the Bowls tab hides when the contest is off", await m.isHidden("#bowlsTab"));
   await c.evaluate(() => (location.hash = "#commish")); await c.waitForTimeout(100);
 
   // ---- Army-Navy, the real contest (item 31, Dec 6) ----
@@ -1267,15 +1308,16 @@ function sampleStats(){if(sampleStats.D)return sampleStats.D;let seed=11;const r
     check("the Friday reminder mentions Award Watch while it is open", (await c.evaluate(() => window.tpGM.gmSoon().map((x) => x.label).join())) === "Award Watch");
     check("the commissioner sees who is in, with counts, never names picked", /Commish: who is in/.test(await c.textContent("#v-awards")) && Object.values((await st(c)).entered).sort().join() === "2,2" && (await st(c)).tbIn.length === 1 && /\(2, TB\)/.test(await c.textContent("#v-awards .awadm")));
     await c.evaluate(() => (location.hash = "#groupme")); await c.waitForSelector("#gmCard");
-    const gq = await c.evaluate(() => { const q = window.tpRecap.gmQueue(); return { first: q[0].kind, ready: q[0].ready, next: window.tpRecap.gmNext().kind }; });
-    check("GroupMe lists the Award Watch one-off first, ready now", gq.first === "aw" && gq.ready && gq.next === "aw", JSON.stringify(gq));
+    const gq = await c.evaluate(() => { const q = window.tpRecap.gmQueue(), aw = q.find((x) => x.kind === "aw"); const sorted = q.every((x, i) => i === 0 || q[i - 1].slot <= x.slot); window.tpRecap.state.gmSel = "aw:2026"; window.tpRecap.renderGM(); return { ready: !!aw && aw.ready, sorted, slot: aw && new Date(aw.slot).toISOString() }; });
+    await c.waitForTimeout(100);
+    check("GroupMe lists the Award Watch opener, ready now, in date order with the rest", gq.ready && gq.sorted, JSON.stringify(gq));
     check("the Award Watch card names the contest and the lock", /AWARD WATCH/.test(await c.getAttribute("#gmCard", "alt")) && /Lock:/.test(await c.getAttribute("#gmCard", "alt")));
     const awPost = await adm({ action: "gmPosted", key: "aw:2026" }); await adm({ action: "gmPosted", key: "aw:2026", undo: true });
     check("the Award Watch post can be marked Posted", awPost.status === 200);
-    const gq2 = await c.evaluate(() => window.tpRecap.gmQueue().slice(0, 3).map((x) => x.kind + ":" + (x.ready ? "r" : x.stale ? "s" : "l")).join());
+    const gq2 = await c.evaluate(() => window.tpRecap.gmQueue().filter((x) => /^aw/.test(x.kind)).map((x) => x.kind + ":" + (x.ready ? "r" : x.stale ? "s" : "l")).join());
     check("the Monday last call waits for lock day and the locked card waits for the lock", gq2 === "aw:r,awr:l,awl:l", gq2);
     await adm({ action: "award", lock: new Date(Date.now() + 2 * 3600e3).toISOString() }); await re(c);
-    const gq3 = await c.evaluate(() => window.tpRecap.gmQueue().slice(0, 3).map((x) => x.kind + ":" + (x.ready ? "r" : x.stale ? "s" : "l")).join());
+    const gq3 = await c.evaluate(() => window.tpRecap.gmQueue().filter((x) => /^aw/.test(x.kind)).map((x) => x.kind + ":" + (x.ready ? "r" : x.stale ? "s" : "l")).join());
     check("on lock day the last call is ready", gq3 === "aw:r,awr:r,awl:l", gq3);
     await c.evaluate(() => { window.tpRecap.state.gmSel = "awr:2026"; window.tpRecap.renderGM(); }); await c.waitForTimeout(100);
     check("the last call card counts who is still out", /LAST CALL/.test(await c.getAttribute("#gmCard", "alt")) && /2 of \d+ pickers/.test(await c.getAttribute("#gmCard", "alt")));
@@ -1292,7 +1334,7 @@ function sampleStats(){if(sampleStats.D)return sampleStats.D;let seed=11;const r
     check("at the lock the tab dot and the Picks banner both go", !(await m.evaluate(() => document.querySelector("#awTab").classList.contains("hot"))) && (await m.locator("#v-picks .awban").count()) === 0);
     await m.evaluate(() => (location.hash = "#awards")); await m.waitForTimeout(150);
     await re(c);
-    const gq4 = await c.evaluate(() => { const q = window.tpRecap.gmQueue().slice(0, 3); window.tpRecap.state.gmSel = "awl:2026"; window.tpRecap.renderGM(); return q.map((x) => x.kind + ":" + (x.ready ? "r" : x.stale ? "s" : "l")).join(); });
+    const gq4 = await c.evaluate(() => { const q = window.tpRecap.gmQueue().filter((x) => /^aw/.test(x.kind)); window.tpRecap.state.gmSel = "awl:2026"; window.tpRecap.renderGM(); return q.map((x) => x.kind + ":" + (x.ready ? "r" : x.stale ? "s" : "l")).join(); });
     check("after the lock the locked card is ready and the others are done", gq4 === "aw:s,awr:s,awl:r", gq4);
     await c.evaluate(() => (location.hash = "#groupme")); await c.waitForTimeout(150); await c.evaluate(() => { window.tpRecap.state.gmSel = "awl:2026"; window.tpRecap.renderGM(); }); await c.waitForTimeout(100);
     const awlAlt = await c.getAttribute("#gmCard", "alt");
@@ -1349,11 +1391,11 @@ function sampleStats(){if(sampleStats.D)return sampleStats.D;let seed=11;const r
   const gm1 = await c.evaluate(() => ({ title: document.querySelector("#gmCard").alt.split("\n")[1] || "", w: document.querySelector("#gmCard").naturalWidth, rows: document.querySelectorAll("#v-groupme .gmq li").length, cur: (document.querySelector('#v-groupme .gmq [aria-current="true"]') || {}).textContent || "", tiles: document.querySelectorAll("#goFoot .gotile").length }));
   check("GroupMe draws the card as a 1179 px image (iPhone width), the week's posts, and no tiles", gm1.title.length > 0 && gm1.w === 1179 && gm1.rows >= 1 && gm1.tiles === 0, JSON.stringify(gm1));
   const gmDl = c.waitForEvent("download", { timeout: 5000 }).catch(() => null);
-  check("GroupMe shows the best time to post the card and the timing notes", /Best time to post: (Mon 12:15 PM|Wed 8:30 PM|Sat 8:15 AM|Sat 10:20 AM|Sun 12:15 PM)/.test(await c.textContent("#v-groupme")) && /Posting times\./.test(await c.textContent("#v-groupme")));
+  check("GroupMe shows the best time to post the card and the timing notes", /Post it: \w{3}, \w{3} \d+, \d+:\d\d [AP]M/.test(await c.textContent("#v-groupme")) && /Posting times\./.test(await c.textContent("#v-groupme")));
   { const dots = await c.evaluate(() => ({ bw: document.querySelector("#bowlsTab").classList.contains("hot"), an: document.querySelector("#anTab").classList.contains("hot"),
       tue: window.tpRecap.gmDue(Date.parse("2026-11-10T18:00:00Z")), thu: window.tpRecap.gmDue(Date.parse("2026-11-12T18:00:00Z")),
       days: [0, 1, 2, 3, 4, 5, 6].map((i) => window.tpRecap.gmDue(Date.parse("2026-11-15T18:00:00Z") + i * 864e5)) }));
-    check("Bowl Blitz and Army-Navy have no action dot for now", !dots.bw && !dots.an, JSON.stringify(dots));
+    check("the closed Bowls and Army-Navy contests show no action dot", !dots.bw && !dots.an, JSON.stringify(dots));
     check("GroupMe dot never shows on a day with no post (Tue, Thu, Mon, Fri)", !dots.tue && !dots.thu && !dots.days[1] && !dots.days[2] && !dots.days[4] && !dots.days[5], JSON.stringify(dots)); }
   { const ic = await c.evaluate(async () => { const hrefs = [...document.querySelectorAll('link[rel="icon"],link[rel="apple-touch-icon"]')].map((l) => l.getAttribute("href")); const ok = await Promise.all(hrefs.map((h) => fetch(h).then((r) => r.ok))); return { hrefs, ok }; });
     check("site icons are linked and load (tab, bookmark, iPhone home screen)", ic.hrefs.length === 3 && ic.ok.every(Boolean), JSON.stringify(ic)); }
@@ -1362,7 +1404,7 @@ function sampleStats(){if(sampleStats.D)return sampleStats.D;let seed=11;const r
   const gmFile = await gmDl;
   check("Save or share downloads the PNG where the share sheet is not offered", !!gmFile && /^tators-picks-week\d+-.+\.png$/.test(gmFile.suggestedFilename()), gmFile ? gmFile.suggestedFilename() : "no download");
   const gmFit = [];
-  for (const k of ["live", "last", "lock", "final", "pv"]) { const sel = await c.$(`#v-groupme [data-gmsel^="${k}:"]`); if (!sel) continue; await sel.click();
+  for (const k of ["live", "last", "lock", "final", "pv"]) { await c.evaluate(() => document.querySelectorAll("#v-groupme details.gmdonef").forEach((d) => (d.open = true))); const sel = await c.$(`#v-groupme [data-gmsel^="${k}:"]`); if (!sel) continue; await sel.click();
     await c.waitForFunction(() => { const i = document.querySelector("#gmCard"); return i && i.src && !i.classList.contains("wait") && i.complete && i.naturalWidth; }, null, { timeout: 5000 }).catch(() => {});
     gmFit.push([k, await c.evaluate(() => { const i = document.querySelector("#gmCard"); return +(i.naturalHeight / i.naturalWidth).toFixed(3); })]); }
   const gmWorst = await c.evaluate(() => { const { gmDraw, GM_W, GM_MAXH } = window.tpGM; const cv = document.createElement("canvas");
@@ -1461,7 +1503,7 @@ function sampleStats(){if(sampleStats.D)return sampleStats.D;let seed=11;const r
         const rows = [...document.querySelectorAll("#v-groupme .gmq li")].map((li) => (li.classList.contains("ahead") ? "A:" : "") + li.textContent);
         const out = { kinds: Q.map((x) => x.kind + (x.ahead ? "*" : "")).join(","), next: nx.kind, rows, open: document.querySelectorAll("#v-groupme .gmq li.ahead button").length, note: /draw once picks open/.test(document.querySelector("#v-groupme").textContent) };
         wk.status = keep.st; S.preview = keep.pv; T.renderGM(); return out; });
-      check("a draft week lists Picks live, Set your lineup, Last call, Locked, and Final ahead with best times", ah.kinds.replace(/^(aw\w*,)+/, "") === "pv,live*,fri*,last*,lock*,final*" && ah.next === "pv" && ah.open === 0 && ah.note && ah.rows.filter((r) => r.startsWith("A:")).length === 5 && ah.rows.some((r) => /Picks live.*Wed 8:30 PM/.test(r)), JSON.stringify(ah));
+      check("a draft week lists Picks live, Set your lineup, Last call, Locked, and Final ahead with post times", ah.kinds.split(",").filter((k) => !/^aw/.test(k)).join(",") === "pv,live*,fri*,last*,lock*,final*" && ah.next === "pv" && ah.open === 0 && ah.note && ah.rows.filter((r) => r.startsWith("A:")).length === 5 && ah.rows.some((r) => /8:30 PM.*Picks live/.test(r)), JSON.stringify(ah));
     }
     { const sk = c.locator('#v-groupme [data-gm="skip"]'); await sk.scrollIntoViewIfNeeded(); await c.evaluate(() => window.scrollBy(0, -220)); await c.screenshot({ path: "dev/test-gmskip.png" }); }
     check("a gray Skipped button sits under Posted", await c.evaluate(() => { const p = document.querySelector('#v-groupme [data-gm="post"]'), s = document.querySelector('#v-groupme [data-gm="skip"]'); return !!p && !!s && s.textContent === "Skipped" && s.getBoundingClientRect().top > p.getBoundingClientRect().bottom - 1; }));

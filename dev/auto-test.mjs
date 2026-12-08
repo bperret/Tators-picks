@@ -11,6 +11,7 @@ import { redditPage, pastedTable } from "./reddit-fixture.mjs";
 import { parseRedditText } from "../lib/polls.js";
 import { espnSpPage, vsinPage, vsinHub } from "./ratings-fixture.mjs";
 import { SP_URL, VSIN_HUB, teamOf } from "../lib/ratings.js";
+import { BW_GAMES, cleanBowls, bowlScore, bowlChampions, bwTieId, bwBot, bowlsDue, bowlScoresJob, bowlCfg } from "../lib/bowls.js";
 
 const pg = new PGlite();
 setTestDb(async (t, p) => (await pg.query(t, p)).rows);
@@ -749,6 +750,40 @@ try {
     slateGames.splice(0, slateGames.length, ...keepGames); evWeek = 11; delete live[203];
   }
 
+
+  // ---- Bowl Pick 'em (item 3, Dec 8) ----
+  {
+    check("the bowl field has 36 games, half point lines, and no Celebration Bowl", BW_GAMES.length === 36 && BW_GAMES.every((g) => Math.abs(g.line % 1) === 0.5) && !BW_GAMES.some((g) => /Celebration/.test(g.name)) && new Set(BW_GAMES.map((g) => g.id)).size === 36);
+    check("bowl kickoffs run Dec 15 to Jan 2 in order", BW_GAMES[0].name === "Salute to Veterans Bowl" && BW_GAMES.every((g, i) => i === 0 || Date.parse(BW_GAMES[i - 1].kick) <= Date.parse(g.kick)));
+    let err = null; try { cleanBowls({ sel: Object.fromEntries(BW_GAMES.slice(0, 11).map((g) => [g.id, "a"])) }); } catch (e) { err = e.message; }
+    check("an 11th bowl pick is refused", /10 bowls at most/.test(err || ""), err);
+    err = null; try { cleanBowls({ sel: { b01: "a" }, lock: "b02" }); } catch (e) { err = e.message; }
+    check("a field goal must sit on a picked bowl", /field goal/.test(err || ""), err);
+    const G = BW_GAMES.slice(0, 3).map((g) => ({ ...g, line: -3.5 }));
+    const res = { b01: { a: 10, h: 20 }, b02: { a: 20, h: 18 }, b03: { void: true } };
+    const sc = bowlScore({ sel: { b01: "h", b02: "h", b03: "a" }, lock: "b01" }, G, res);
+    check("a covering field goal scores 3, a miss 0, a void nothing", sc.pts === 3 && sc.w === 1 && sc.l === 1, JSON.stringify(sc));
+    const rows = [{ player_id: "p1", data: { sel: { b01: "h" }, lock: "b01", tb: 30 } }, { player_id: "p2", data: { sel: { b01: "h", b02: "a" }, tb: 31 } }];
+    const ch = bowlChampions({ games: G, res, tbId: "b01" }, rows, new Set(["p1", "p2"]));
+    check("bowl champions: points first, then the tiebreaker miss", JSON.stringify(ch) === '["p1"]', JSON.stringify(ch));
+    check("bowl champions wait until every bowl is decided", bowlChampions({ games: G, res: { b01: res.b01 }, tbId: "b01" }, rows, new Set(["p1"])) === null);
+    check("the tiebreaker bowl has the best AP pair", bwTieId(BW_GAMES, { "USC": 12, "Ole Miss": 21, "Oregon": 17, "Houston": 18 }) === "b31");
+    const rk = { power: { fpi: { teams: [{ team: "Tulsa", rating: 10 }, { team: "Kennesaw State", rating: -5 }, { team: "North Texas", rating: 1 }, { team: "Buffalo", rating: -2 }] } } };
+    const bot = bwBot(BW_GAMES, rk, "b01");
+    check("the Computer takes its biggest edges and kicks where the ratings agree", bot.sel.b01 === "h" && bot.sel.b02 === "a" && bot.lock === "b01" && bot.tb === 56, JSON.stringify(bot));
+    await setKv("bowls", {});
+    const cfg = await bowlCfg();
+    const due = bowlsDue(cfg, Date.parse("2026-12-16T03:00:00Z"));
+    check("only bowls 3.5 hours past kickoff wait for a final", Object.keys(due).join() === "20261215" && due["20261215"].map((g) => g.id).join() === "b01", JSON.stringify(Object.keys(due)));
+    const fakeSb = async (d) => ({ games: d === "20261215" ? [{ away: { name: "Kennesaw State", score: 17 }, home: { name: "Tulsa", score: 31 }, completed: true, dead: false }] : [] });
+    const jr = await bowlScoresJob(fakeSb, Date.parse("2026-12-16T03:00:00Z"));
+    const kv = await getKv("bowls", {});
+    check("the bowl job saves an ESPN final by team names", kv.res && kv.res.b01 && kv.res.b01.a === 17 && kv.res.b01.h === 31 && kv.res.b01.src === "espn", JSON.stringify(jr));
+    kv.res.b02 = { a: 3, h: 7, src: "hand" }; await setKv("bowls", kv);
+    const jr2 = await bowlScoresJob(async () => ({ games: [{ away: { name: "Buffalo", score: 40 }, home: { name: "North Texas", score: 0 }, completed: true }] }), Date.parse("2026-12-16T08:00:00Z"));
+    check("a hand-entered bowl result is never overwritten", (await getKv("bowls", {})).res.b02.a === 3, JSON.stringify(jr2));
+    await q("delete from kv where key = 'bowls'");
+  }
   // ---- choose rule with fewer than 10 games ----
   const few = chooseGames([{ away: {}, home: {}, homeLine: 3.5, r: 3 }], (g, s) => (s === "home" ? g.r : null));
   check("short weeks still build", few.chosen.length === 1);
