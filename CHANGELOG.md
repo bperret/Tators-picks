@@ -180,6 +180,7 @@ Every shipped feature and fix, newest first. Ideas not built yet are in the Idea
 
 | Date | Change | Commit |
 |---|---|---|
+| Dec 9 | Tracker: ghost pickers (8) and Awards Night (55) thrown out; pay to play rule; new item 68, optional skippable tutorial in the walk-on; ghost and Awards Night references cleared from 33, 34, 60, 67, and the GroupMe calendar | `0f13565` |
 | Nov 18 | README: preview and ratings jobs, conference standings, late game ATS catch up, moved kickoffs, current Robo-Sharp | `a708633` |
 | Nov 17 | Tracker: item 64 set to copy ESPN's standings view (columns, order, no tiebreakers, no SP+ or ATS columns) | `86e2342` |
 | Nov 17 | Tracker: item 64, conference standings view in Teams | `b2494a3` |
