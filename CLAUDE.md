@@ -160,7 +160,7 @@ Build order across the tracker. Item details are below; this only sets the order
 3. Shipped Nov 18 (1.52): 65 (Award Watch), open to everyone. Shipped Nov 23 (1.59): 54 (Humans vs the Computer), with 62, 63, and 47's first line save. Shipped Nov 29 (1.62): 1 (Conference Champion Week).
 4. Postseason: shipped Dec 8: 3 (Bowl Pick 'em, 1.72, lock Tue Dec 15 4:15 PM CT) with 47's Bowl part. Shipped Dec 6: 2 (CFP bracket, 1.69, lock Fri Dec 18 6:45 PM CT) and 31 (Army-Navy, 1.70, lock Sat Dec 12 1:45 PM CT). 55 (Awards Night) thrown out Dec 9.
 5. Lower priority, any time: 47's scoreboard, backtest, and retune parts.
-6. 2027 preseason (before the August opener): 67 (The Picker title), 60 (Report to camp) with 68 (optional tutorial), 59 (Letterman years), 33 and 34 (badge list), 4 (Survivor runs), 44 (quarters), 57 (week phase card, tentative), 58 (Ring of Honor, bottom of the list).
+6. 2027 preseason (before the August opener): 67 (The Picker title), 60 (Report to camp) with 68 (optional tutorial), 59 (Letterman years), 33 and 34 (badge list), 4 (Survivor runs), 44 (quarters), 58 (Ring of Honor, bottom of the list).
 7. Not scheduled: 21 (investigate), 19, 20, 30 (shape later), back burner.
 
 ### This season and postseason (target, not started)
@@ -225,9 +225,11 @@ Build note for 33 and 34: one saved badge list per picker, drawn by one helper, 
    - Labels: "Season: 1st Quarter", "Season: 2nd Quarter", and so on (Title Case).
    - A visual for the quarter (Benton: "a cool visual or something"), for example a four block quarter bar like a game clock. The 4th Quarter gets a red outline, like crunch time. Design to settle before the build.
    - Survivor runs show the same quarter labels and look, so the two stay consistent.
-   - To settle: the visual, where it shows (Standings, Survivor, the header), and the quarter champion mark.
-57. Week phase card. Tentative for 2027 (Benton not sure). One card at the top of Picks that changes with the week: Monday preview, Wednesday picks open with sheets in, Saturday before kickoff your leverage (sides where you differ from the leader and your rival), game day live sweat, Sunday your result. It would absorb the stacked panels on Picks (preview, race, flip alert, recap banner).
-58. Ring of Honor. Approved for 2027, bottom of the list. Permanent champion banners at the top of Standings and on Rules, starting with the 2026 champion.
+   - Quarter champion mark (Dec 9): there is no football quarter emoji. Plan: a drawn SVG glyph in the `BELT` style that matches the quarter visual (for example a ring in four parts, the won quarter filled; the 4th in red). 🌓 (first quarter moon) is the fallback for plain text such as GroupMe alt text. 🪙 (coin) was considered and passed over: it reads as money, and quarters pay nothing.
+   - To settle: the visual, where it shows (Standings, Survivor, the header), and the final glyph.
+58. Ring of Honor. Approved for 2027, bottom of the list. Changed Dec 9 (Benton): not a tab and not banners. One card at the bottom of Standings, after the season sections and before the Around the league tiles, in its own color so it reads apart from the season cards. Every other Standings card covers this season only; the Ring of Honor covers every season.
+   - Starts with the 2026 champion ("The Picker, 2026").
+   - To settle: the accolade list (season champions for sure; candidates: Survivor run and quarter champions, contest champions, full season Iron Man), the color, and whether it is a fold like the other Standings sections.
 59. Letterman years. Approved for 2027. The class badge gains a star for each season played, so the badge records loyalty. Part of the one badge list for 33 and 34. Start over wipes it, the same as other badges.
 60. Report to camp. Approved for 2027. Two onboarding paths: the walk-on for new pickers (shipped, item 36) and a new returning picker path on the first login of each season. Returning path: re-sign, restyle the jersey, see last season's line, and a countdown to the Week 1 lock. Pairs with the first real buy-in. Offers the tutorial (item 68) as an optional replay, since 2027 rules change (payouts, 4 Survivor runs).
 67. The Picker: the season champion's title. Decided Nov 18 (Benton). Everyone is a picker; the season champion is crowned The Picker for that year. Today the champion has no name or mark (only the Season titles career tile), while the weekly winner has the belt and Survivor winners the skull.
@@ -274,7 +276,7 @@ Left out on purpose: a field goal animation, too much work for the gain.
 Nov 6 review of another pick em app (Splash Sports): turned down a per picker expandable standings row, a weekly results grid, following pickers, search on Standings, a picks saved sheet, past week pick distribution, what if scenarios, per game locks, a commissioner welcome note, and a schedule tab. Skipped: team logos, multi-entry, banner art, hiding picks from the commissioner.
 Thrown out for 2026: 12 (group text kit). Replaced by item 35 for 2027.
 Thrown out Nov 11 (dopamine review): a shareable "My week" card for pickers (people post if they want to), and a preseason prediction settled at season end.
-Thrown out Dec 9 (Benton): 8 (ghost pickers, an unpaid tier; people pay or do not play, item 68 covers trying the app first) and 55 (Awards Night; champions are crowned along the way: weekly belt, Survivor skull, the season champion, and each contest's champions card. Its superlatives can go to item 19 if wanted).
+Thrown out Dec 9 (Benton): 57 (week phase card; the current Picks layout works fine), 8 (ghost pickers, an unpaid tier; people pay or do not play, item 68 covers trying the app first) and 55 (Awards Night; champions are crowned along the way: weekly belt, Survivor skull, the season champion, and each contest's champions card. Its superlatives can go to item 19 if wanted).
 Thrown out: 5 (upkeep share). No share of buy-ins, so the whole pot pays out.
 Do not add: daily check ins, points currency, in-app chat, more contests this season beyond Army-Navy (item 31, Benton's call Nov 4). One exception: Award Watch (item 65, Benton, Nov 18; shipped Nov 18, 1.52; Nov 20: returns in 2027 with a 1% prize, a Heisman points tiebreaker, and an Award Watch wins career stat).
 
