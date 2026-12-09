@@ -160,7 +160,7 @@ Build order across the tracker. Item details are below; this only sets the order
 3. Shipped Nov 18 (1.52): 65 (Award Watch), open to everyone. Shipped Nov 23 (1.59): 54 (Humans vs the Computer), with 62, 63, and 47's first line save. Shipped Nov 29 (1.62): 1 (Conference Champion Week).
 4. Postseason: shipped Dec 8: 3 (Bowl Pick 'em, 1.72, lock Tue Dec 15 4:15 PM CT) with 47's Bowl part. Shipped Dec 6: 2 (CFP bracket, 1.69, lock Fri Dec 18 6:45 PM CT) and 31 (Army-Navy, 1.70, lock Sat Dec 12 1:45 PM CT). 55 (Awards Night) thrown out Dec 9.
 5. Lower priority, any time: 47's scoreboard, backtest, and retune parts.
-6. 2027 preseason (before the August opener): 67 (The Picker title), 60 (Report to camp) with 68 (optional tutorial), 59 (Letterman years), 33 and 34 (badge list), 4 (Survivor runs), 35 (GroupMe bot), 44 (segments), 57 (week phase card, tentative), 58 (Ring of Honor, bottom of the list).
+6. 2027 preseason (before the August opener): 67 (The Picker title), 60 (Report to camp) with 68 (optional tutorial), 59 (Letterman years), 33 and 34 (badge list), 4 (Survivor runs), 44 (quarters), 57 (week phase card, tentative), 58 (Ring of Honor, bottom of the list).
 7. Not scheduled: 21 (investigate), 19, 20, 30 (shape later), back burner.
 
 ### This season and postseason (target, not started)
@@ -176,13 +176,13 @@ Not tracker items: a second scheduler beside GitHub Actions (review item A4; Ben
 
 ### Next season (2027)
 4. Survivor: ATS, fixed runs. Decided: Survivor stays against the spread in 2026 and 2027. Replaces the two skulls idea, which is dropped.
-   - Conference lock is being tested in the 2026 second run (item 10). Decide after that run whether it stays for 2027.
+   - Conference lock stays for 2027 (Benton, Dec 9: "a good rule"). Picking a team burns its conference for the rest of the run; used conferences reset each run. Same rules as 2026 Run 2 (see Architecture, Conference lock).
    - Pick one team against the spread. One loss and you are out of that run. The conflict warning stays.
-   - The season has 4 fixed runs (decided Nov 4). The season is 13 weekly slates plus Conference Champion Week, 14 weeks in all (Week 0 is too small for a slate). It could split 4, 4, 3, and 3 weeks, with Conference Champion Week in the last run. Recheck the 2027 calendar. Everybody starts each run alive, and used teams reset.
+   - The season has 4 fixed runs (decided Nov 4). The season is 13 weekly slates plus Conference Champion Week, 14 weeks in all (Week 0 is too small for a slate). Runs match the season quarters (item 44, Benton, Dec 9): 3, 4, 3, and 4 weeks, with Conference Champion Week in the 4th. Recheck the 2027 calendar. Everybody starts each run alive.
    - No tiebreaker. Everyone still alive at the end of a run wins it. A run with one picker left before its last week ends early, and that picker wins it (shipped Nov 29, 1.61); the run's remaining weeks have no Survivor pick and the next run keeps its planned start. Pickers who split a win are each called Co-Champion and each gets the win on their stats page.
    - If every remaining picker goes out in the same week, they are all resurrected and play one more week. If that was the last week of the run or season, they share the title as Co-Champions instead.
    - The Computer keeps picking by spread edge.
-   - To settle: exact run weeks. The Survivor share is 15%, or 3.75% a run (item 31).
+   - To settle: the 2027 dates for each quarter. The Survivor share is 15%, or 3.75% a run (item 31).
 33. Class badges. Decided Nov 5. A permanent badge on each picker's profile for the season they joined.
    - 2026: Redshirt Class of 2026, the special one, with its own look and icon. Any 2026 game counts, including a game in only the Bowl, CFP, or Army-Navy contest.
    - Every new picker after that gets a standard Class of 20XX. Nobody can earn the Redshirt after 2026.
@@ -198,6 +198,7 @@ Not tracker items: a second scheduler beside GitHub Actions (review item A4; Ben
    - The Rules page explains this badge.
 Build note for 33 and 34: one saved badge list per picker, drawn by one helper, cleared by `startOver`, so every spot matches Iron Man's look. Badges show on the Pickers profile, and on Standings as long as the row stays clean (Benton, Nov 5). Check the look on a phone before shipping.
 35. League group chat with a content schedule. Decided Nov 5, reverses the old no group chat call. Platform: GroupMe (Benton, Nov 5).
+   - Dec 9 (Benton): the GroupMe bot is off the 2027 plan. The current hand posted setup (GroupMe tab cards) is good enough. He is still exploring options; the bot notes below stay as research only. Build nothing here.
    - Moved up Nov 11 (Benton): the GroupMe group exists now. Its Announcements thread is for app updates on the weekly rhythm (picks live, locked, results, recap); the main thread is open chat for feedback, ideas, and trash talk. Posts go up by hand for now, from screenshots of the GroupMe tab (see Architecture). The bot below is still the plan for 2027. Signal was the other option; it has no official bot API, so it would mean posting by hand.
    - Regular timed reminders on the weekly rhythm: Mon preview, Wed 6 p.m. live, Sat 10:15 a.m. lock, Sunday recap.
    - A content schedule with clear rules updates around the postseason challenges (Conference Champion Week, Army-Navy, Bowl, CFP) and season dates.
@@ -220,7 +221,11 @@ Build note for 33 and 34: one saved badge list per picker, drawn by one helper, 
      - Sundays Dec 20, Dec 27, and Jan 3 at 12:15 PM: postseason standings (bracket and bowls; the last bowl is Jan 2). Sun Jan 17: bracket after the semifinals. Tue Jan 26: postseason champions card (bracket champion).
      - Sunday 12:15 PM stays the anchor; the rest follow each lock, never more than four posts a week.
    - To settle: the reliable trigger, and Announcement Group or open chat for the bot.
-44. Season segments, low priority (Nov 6). Replaces the 4 week fresh start. Blocks aligned to the four Survivor runs, so each run has a Survivor champion and a points champion. Recognition only: a career stat, no payout share. Benton is not sure it adds enough; keep it low. Nov 11 review: keep it in the 2027 plan, since it targets mid-season drop off.
+44. Season quarters (was "season segments", renamed Dec 9, Benton). Replaces the 4 week fresh start. The season splits into four quarters of 3, 4, 3, and 4 weeks (Conference Champion Week is in the 4th). The Survivor runs use the same quarters (item 4), so each quarter has a Survivor champion and a points champion. Recognition only: a career stat, no payout share. Targets mid-season drop off.
+   - Labels: "Season: 1st Quarter", "Season: 2nd Quarter", and so on (Title Case).
+   - A visual for the quarter (Benton: "a cool visual or something"), for example a four block quarter bar like a game clock. The 4th Quarter gets a red outline, like crunch time. Design to settle before the build.
+   - Survivor runs show the same quarter labels and look, so the two stay consistent.
+   - To settle: the visual, where it shows (Standings, Survivor, the header), and the quarter champion mark.
 57. Week phase card. Tentative for 2027 (Benton not sure). One card at the top of Picks that changes with the week: Monday preview, Wednesday picks open with sheets in, Saturday before kickoff your leverage (sides where you differ from the leader and your rival), game day live sweat, Sunday your result. It would absorb the stacked panels on Picks (preview, race, flip alert, recap banner).
 58. Ring of Honor. Approved for 2027, bottom of the list. Permanent champion banners at the top of Standings and on Rules, starting with the 2026 champion.
 59. Letterman years. Approved for 2027. The class badge gains a star for each season played, so the badge records loyalty. Part of the one badge list for 33 and 34. Start over wipes it, the same as other badges.
