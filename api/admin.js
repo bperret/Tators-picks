@@ -449,7 +449,7 @@ async function act(res, me, b) {
       case "gmPosted": {
         // GroupMe tab: mark an announcement posted, or undo it. Private to the commissioner, so no public log entry.
         const key = String(b.key || "");
-        if (!(/^(pv|live|fri|last|lock|final):\d{4}-w\d{1,2}$/.test(key) || /^aw[rl]?:\d{4}$/.test(key) || /^bk[rl]?:\d{4}$/.test(key) || /^an[rlf]?:\d{4}$/.test(key) || /^(bw|bwr|pf):\d{4}$/.test(key) || /^ps:\d{4}-\d{2}-\d{2}$/.test(key))) return fail(res, 400, "Unknown post.");
+        if (!(/^(pv|live|fri|last|lock|final):\d{4}-w\d{1,2}$/.test(key) || /^aw[rlaf]?:\d{4}$/.test(key) || /^bk[rl]?:\d{4}$/.test(key) || /^an[rlf]?:\d{4}$/.test(key) || /^(bw|bwr|pf):\d{4}$/.test(key) || /^ps:\d{4}-\d{2}-\d{2}$/.test(key))) return fail(res, 400, "Unknown post.");
         const gm = await getKv("groupme", { posted: {} });
         gm.posted = gm.posted || {};
         gm.skipped = gm.skipped || {};

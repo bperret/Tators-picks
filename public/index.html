@@ -470,6 +470,7 @@ nav.tabs a.hot::after{content:"";display:inline-block;width:8px;height:8px;borde
 .offrow{min-width:0;white-space:normal;display:grid;grid-template-columns:2.2em minmax(0,1fr) 1em;gap:10px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);text-decoration:none;position:relative}
 .offrow .offic{font-size:1.5rem;text-align:center}.offtx{display:flex;flex-direction:column;gap:2px;line-height:1.3;min-width:0}.offtx b{font-size:1rem}.offtx span{color:var(--muted);font-size:.88rem;white-space:normal;overflow-wrap:anywhere}.offgo{font-size:1.4rem;color:var(--muted)}
 .offrow.hot{border-color:#c62828;border-width:2px}.offrow.hot::after{content:"";position:absolute;top:8px;right:8px;width:9px;height:9px;border-radius:50%;background:#e53935}
+@media (prefers-reduced-motion:no-preference){.offrow.hot::after{animation:bwpulse 1.2s ease-in-out infinite}}
 /* Bowl Pick 'em (Dec 8) */
 .bwhero{text-align:center}.bwhero h2{margin:0 0 6px}.bwhero p{margin:4px auto;max-width:540px}.bwlk{font-family:var(--cond);letter-spacing:.03em}
 .bwchamp{text-align:center;font-size:1.05rem;background:#111;color:#f2c230;border-color:#c9a227}
@@ -1016,10 +1017,10 @@ svg.trend .dot{fill:var(--flag);stroke:var(--ink);stroke-width:1}
   <nav class="tabs" aria-label="Sections">
     <a href="#scoreboard" data-v="scoreboard" id="sbTab" hidden>Scoreboard</a>
     <a href="#picks" data-v="picks" id="picksTab">Picks</a>
+    <a href="#awards" data-v="awards" id="awTab" hidden>Award Watch</a>
     <a href="#armynavy" data-v="armynavy" id="anTab" hidden>Army-Navy</a>
-    <a href="#bowls" data-v="bowls" id="bowlsTab" hidden>Bowls</a>
-    <a href="#playoffs" data-v="playoffs" id="poTab">Playoffs</a>
-    <a href="#awards" data-v="awards" id="awTab" hidden>Awards</a>
+    <a href="#bowls" data-v="bowls" id="bowlsTab" hidden>Bowl Pick 'Em</a>
+    <a href="#playoffs" data-v="playoffs" id="poTab">Playoff Bracket</a>
     <a href="#standings" data-v="standings">Standings</a>
     <a href="#recap" data-v="recap">Recap</a>
     <a href="#survivor" data-v="survivor" id="svTab">Survivor</a>
@@ -1148,17 +1149,17 @@ svg.trend .dot{fill:var(--flag);stroke:var(--ink);stroke-width:1}
         <li>Winners: most awards Thursday, December 10; the Heisman Saturday, December 12. The winner gets an Award Watch win on their career stats. No season points.</li>
         <li>The Computer takes the top pick for every award. It plays unranked and cannot win.</li>
       </ul></details>
-      <details id="bracketRule"><summary class="rh">Playoff bracket</summary>
+      <details id="bracketRule"><summary class="rh">Playoff Bracket</summary>
       <ul>
-        <li>The committee's 12 team field is set. On the Playoffs tab, pick the winner of all 11 games, straight up, and the total points in the title game. It has its own standings.</li>
+        <li>The committee's 12 team field is set. On the Playoff Bracket tab, pick the winner of all 11 games, straight up, and the total points in the title game. It has its own standings.</li>
         <li>One lock: Friday, December 18, at 6:45 PM CT, 15 minutes before the first game. Your bracket saves as you tap and you can change it until then. Every bracket shows after the lock.</li>
         <li>Rounds score 1, 2, 4, and 8, from the first round through the title game. A perfect bracket is 28. The top four seeds have byes, so they earn no first round points.</li>
         <li>Nobody re-picks. A pick on a team that is already out scores 0.</li>
         <li>Most points wins. Tiebreaker: the closest guess of the title game total. Exact ties share. The winner gets a CFP win on their career stats.</li>
       </ul></details>
-      <details id="bowlRule"><summary class="rh">Bowl Pick 'em</summary>
+      <details id="bowlRule"><summary class="rh">Bowl Pick 'Em</summary>
       <ul>
-        <li>All 36 bowls outside the playoff except the Celebration Bowl, Tuesday, December 15, to Saturday, January 2. It has its own standings on the Bowls tab.</li>
+        <li>All 36 bowls outside the playoff except the Celebration Bowl, Tuesday, December 15, to Saturday, January 2. It has its own standings on the Bowl Pick 'Em tab.</li>
         <li>Choose any 10 bowls and pick them against the spread. Each correct pick is 1 point. Kick one field goal on a bowl you picked, worth 3 if it covers. A bowl you skip scores 0. Each tap saves.</li>
         <li>One lock covers the contest: Tuesday, December 15, at 4:15 PM CT, 15 minutes before the first bowl kicks off. Lines were set once, from the betting lines after the matchups came out, with the half-point rule, and they do not move. Every sheet shows after the lock.</li>
         <li>A void bowl scores for nobody and cannot be replaced after the lock.</li>
@@ -1989,8 +1990,8 @@ const awVal=(S,i)=>S.c[i]?Math.round(S.in_/S.c[i]*10)/10:null;
 function awScore(P,R){return P.map(x=>{let pts=0,hits=0;for(const a of AW_LIST_()){if(!(a.k in R))continue;const S=awSplit(P,a.k,a.c.length),w=R[a.k];if(x.p[a.k]===w){pts+=awVal(S,w);hits++}}const ans=AWD()&&AWD().tbAns;return {...x,pts:Math.round(pts*10)/10,hits,miss:Number.isInteger(ans)?Math.abs((x.tb||0)-ans):null}})}
 /* Rank: points, then the smaller tiebreaker miss once the Heisman points are in. Exact ties share. */
 function awRank(Sc){Sc.sort((x,y)=>y.pts-x.pts||(x.miss??0)-(y.miss??0)||y.hits-x.hits);let rk=0,pk=null;for(let i=0;i<Sc.length;i++){const k=Sc[i].pts+"|"+(Sc[i].miss??"");if(k!==pk){rk=i+1;pk=k}Sc[i].rk=rk}return Sc}
-/* Banner at the very top of Picks (Benton, Nov 18): links to the Awards tab for the whole contest.
-   Open only: how many you have picked and the lock. Gone once it locks (Benton, Nov 26: the Awards tab is enough after the lock). */
+/* Banner at the very top of Picks (Benton, Nov 18): links to the Award Watch tab for the whole contest.
+   Open only: how many you have picked and the lock. Gone once it locks (Benton, Nov 26: the Award Watch tab is enough after the lock). */
 function awBanner(){const A=AWD();if(!A||!awOpen())return "";const L=A.list.length,lk=esc(kick(A.lock));
   const n=awCount();const t=n===L?(awTb()!=null?`Your ${L} Award Watch picks and tiebreaker are in. Change them until ${lk}.`:`Award Watch: your ${L} picks are in. Add the Heisman tiebreaker by ${lk}.`):`Award Watch: pick ${L} award winners. ${n?`${n} of ${L} picked. `:""}Locks ${lk}.`;
   return `<a class="awban${awOpen()&&!awDone()?" due":""}" href="#awards"><span aria-hidden="true">🏆</span><span>${t}</span><span aria-hidden="true">›</span></a>`}
@@ -2147,7 +2148,7 @@ function bwTableH(B){const rows=bwRows(B),tt=bwTbTotal(B),done=B.games.every(g=>
 function renderBowls(){const el=$("#v-bowls"),B=BWD();if(!B){el.innerHTML="";return}
   const open=bwOpen(),m=bwMine(),n=Object.keys(m.sel||{}).length,ch=(B.champs||{})[B.season]||[];
   const first=B.games[0],last=B.games[B.games.length-1];
-  let h=`<div class="panel bwhero"><h2>🏟️ Bowl Pick 'em</h2><p>Pick <b>${B.picks}</b> of ${B.games.length} bowls against the spread. One field goal counts 3. Everyone guesses the total in the tiebreaker bowl.</p><p class="bwlk">${open?"Lock":"Locked"}: <b>${esc(kickD(B.lock))}</b> · ${B.n} picker${B.n===1?"":"s"} in</p><p class="note">Bowls run ${esc(bwDay(first.kick))} to ${esc(bwDay(last.kick))}. Lines are set and do not move. The Celebration Bowl and the playoff games are not in it.</p></div>`;
+  let h=`<div class="panel bwhero"><h2>🏟️ Bowl Pick 'Em</h2><p>Pick <b>${B.picks}</b> of ${B.games.length} bowls against the spread. One field goal counts 3. Everyone guesses the total in the tiebreaker bowl.</p><p class="bwlk">${open?"Lock":"Locked"}: <b>${esc(kickD(B.lock))}</b> · ${B.n} picker${B.n===1?"":"s"} in</p><p class="note">Bowls run ${esc(bwDay(first.kick))} to ${esc(bwDay(last.kick))}. Lines are set and do not move. The Celebration Bowl and the playoff games are not in it.</p></div>`;
   if(ch.length)h+=`<div class="panel bwchamp">🏆 ${ch.length>1?"Co-winners":"Winner"}: <b>${gmAnd(ch)}</b></div>`;
   if(state.isOwner&&open){const E=B.entered||{};const inn=Object.keys(E);
     h+=`<details class="bwadm"><summary>Commish: who is in (${inn.length})</summary><p class="note">${inn.map(p=>`${esc(nm(p))} ${E[p].n}/${B.picks}${E[p].fg?" FG":""}${E[p].tb?" TB":""}`).join(" · ")||"Nobody yet."}</p></details>`}
@@ -2247,7 +2248,7 @@ window.tpBoard={boardOn,sbFromBoard,sbFromSlate,sbSort}; /* for the browser test
 /* GroupMe tab (commissioner only). One announcement at a time on the weekly rhythm: Preview, Picks live, Last call, Locked, Final and recap.
    Each card is drawn on a canvas as a 1080 px PNG (gmDraw), so the screen shows exactly the image that gets saved, shared, or copied.
    Posted marks save on the server in kv groupme (admin action gmPosted), so every device agrees. */
-const GM_KINDS={an:["Army-Navy open","now, before the Sat 1:45 PM lock"],anr:["Army-Navy last call","Fri and Sat before the lock"],anl:["Army-Navy locked","after the lock"],anf:["Army-Navy final","once the final is in"],bk:["Playoffs and Army-Navy are open","now, before the Army-Navy lock"],bkr:["Bracket last call","lock day"],bkl:["Bracket locked","after the lock"],aw:["Award Watch","now, before the lock"],awr:["Award Watch last call","Monday, lock day"],awl:["Award Watch locked","after the Monday 10 PM lock"],pv:["Preview","Mon"],live:["Picks live","Wed 6 PM"],fri:["Set your lineup","Fri"],last:["Last call","Sat morning"],lock:["Locked","Sat 10:15 AM"],final:["Final and recap","Sunday"],bw:["Bowl Pick 'em open","now, before the Tue 4:15 PM lock"],bwr:["Bowl Pick 'em last call","the day before the lock"],ps:["Postseason standings","Sunday"],pf:["Postseason champions","after the title game"]};
+const GM_KINDS={an:["Army-Navy open","now, before the Sat 1:45 PM lock"],anr:["Army-Navy last call","Fri and Sat before the lock"],anl:["Army-Navy locked","after the lock"],anf:["Army-Navy final","once the final is in"],bk:["Playoffs and Army-Navy are open","now, before the Army-Navy lock"],bkr:["Bracket last call","lock day"],bkl:["Bracket locked","after the lock"],aw:["Award Watch","now, before the lock"],awr:["Award Watch last call","Monday, lock day"],awl:["Award Watch locked","after the Monday 10 PM lock"],pv:["Preview","Mon"],live:["Picks live","Wed 6 PM"],fri:["Set your lineup","Fri"],last:["Last call","Sat morning"],lock:["Locked","Sat 10:15 AM"],final:["Final and recap","Sunday"],awa:["Award Watch awards night","once the Dec 10 winners are in"],awf:["Award Watch final winners","once the Heisman is in"],bw:["Bowl Pick 'em open","now, before the Tue 4:15 PM lock"],bwr:["Bowl Pick 'em last call","the day before the lock"],ps:["Postseason standings","Sunday"],pf:["Postseason champions","after the title game"]};
 /* Best time to post each card (Nov 12 timing plan): when this crowd has the phone out. Same times every week trains people to expect them. */
 const GM_BEST={an:["Tue 12:15 PM","Lunch the day after the bracket opener, so the two new contests do not share a post. Gives four days before the Saturday lock."],
   anr:["Fri 12:15 PM","Lunch the day before the game. Leaves Friday night and Saturday morning before the 1:45 PM lock."],
@@ -2265,6 +2266,8 @@ const GM_BEST={an:["Tue 12:15 PM","Lunch the day after the bracket opener, so th
   last:["Sat 8:15 AM","Up with coffee, before kids' activities take over. Leaves 2 hours before the 10:15 lock."],
   lock:["Sat 10:20 AM","Pregame. Everyone is on the phone before the 11 AM kickoffs and wants to see the picks. Best attention of the week."],
   final:["Sun 12:15 PM","After church or brunch, around the NFL kickoff. The week is usually final late Saturday, so the card is ready."],
+  awa:["Thu 9:00 PM","The night of the awards show, once the winners are in. The Heisman is still to come, so it keeps the race alive."],
+  awf:["Sat 9:00 PM","Heisman night, once the winner is in. Award Watch is decided, so crown the winner while it is fresh."],
   bw:["Wed 8:30 PM","Couch time, the night the lines are set. Six days before the Tuesday lock, with Army-Navy and the bracket riding along."],
   bwr:["Mon 12:15 PM","Lunch the day before the Tuesday 4:15 PM lock, so the evening is left to finish a sheet."],
   ps:["Sun 12:15 PM","The Sunday anchor. Bowl and bracket standings in one post, so the week never has more than four."],
@@ -2287,6 +2290,8 @@ function gmAt(ms,off,hh,mm){const p=gmCtP(ms);let t=Date.UTC(p.y,p.m-1,p.d+off,h
 const gmDayKey=ms=>new Date(ms).toLocaleDateString("en-CA",{timeZone:TZ});
 /* Postseason standings Sundays (Dec 8, Benton's calendar): each Sunday through the last bowl, then the Sunday after the
    semifinals. The postseason final card posts the day after the title game. Update both lists for 2027. */
+/* Award Watch results nights (Dec 8): the awards show Thu Dec 10 and the Heisman Sat Dec 12. Update for 2027. */
+const GM_AW={show:"2026-12-10",heis:"2026-12-12"};
 const GM_PS=["2026-12-20","2026-12-27","2027-01-03","2027-01-17"];
 const GM_PF={season:2026,day:"2027-01-26"};
 const ctNoon=(day,h=12,m=15)=>gmAt(Date.parse(day+"T18:00:00Z"),0,h,m);
@@ -2295,7 +2300,7 @@ function gmWeekSlot(kind,w){const sat=Date.parse((w&&(w.origDeadline||w.deadline
   switch(kind){case "pv":return gmAt(sat,-5,12,15);case "live":return gmAt(sat,-3,20,30);case "fri":return cc?gmAt(sat,-2,12,15):gmAt(sat,-1,12,15);
     case "last":return cc?gmAt(sat,-1,12,15):gmAt(sat,0,8,15);case "lock":return cc?Date.parse(w.deadline):gmAt(sat,0,10,20);case "final":return gmAt(sat,1,12,15)}return Infinity}
 function gmNextSat(){const p=gmCtP(NOW()),dow=new Date(Date.UTC(p.y,p.m-1,p.d)).getUTCDay();return gmAt(NOW(),(6-dow+7)%7||7,10,15)}
-const GM_ONE=/^(aw|awr|awl|bk|bkr|bkl|an|anr|anl|anf|bw|bwr|ps|pf)$/;
+const GM_ONE=/^(aw|awr|awl|awa|awf|bk|bkr|bkl|an|anr|anl|anf|bw|bwr|ps|pf)$/;
 function gmQueue(){
   const w=curWeek(),P=state.preview,posted=gmPosted(),out=[];
   const add=(kind,wid,wk,ready,stale)=>{const key=`${kind}:${wid}`;out.push({key,kind,wid,wk,ready:!!ready&&!stale,stale:!!stale,at:posted[key]||null,label:GM_KINDS[kind][0],when:GM_KINDS[kind][1],sk:!!gmSkipped()[key],slot:gmWeekSlot(kind,state.weeks[wid])})};
@@ -2314,7 +2319,10 @@ function gmQueue(){
   const t=NOW();
   /* Award Watch one-offs (item 65): opener (until the lock), Monday's last call (lock day), and Tuesday's locked card. */
   {const A=AWD();if(A){const lk=Date.parse(A.lock),open=t<lk,won=Object.keys(A.res||{}).length>0;
-    one("aw",A.season,open,!open,gmAt(lk,-4,12,15));one("awr",A.season,open&&t>=lk-22*3600e3,!open,gmAt(lk,0,12,15));one("awl",A.season,!open,won,gmAt(lk,1,12,15))}}
+    one("aw",A.season,open,!open,gmAt(lk,-4,12,15));one("awr",A.season,open&&t>=lk-22*3600e3,!open,gmAt(lk,0,12,15));one("awl",A.season,!open,won,gmAt(lk,1,12,15));
+    /* Awards night and the final winners (Dec 8, Benton): after the Dec 10 awards show, then after the Heisman Dec 12. */
+    const R=A.res||{},L=A.list.length,heis=(A.list.find(a=>/heis/.test(a.k))||{}).k,early=Object.keys(R).filter(k=>k!==heis).length;
+    one("awa",A.season,!open&&early>0,false,ctNoon(GM_AW.show,21,0));one("awf",A.season,!open&&Object.keys(R).length>=L,false,ctNoon(GM_AW.heis,21,0))}}
   /* Playoff bracket and Army-Navy (items 2 and 31, Dec 6). The separate Army-Navy and bracket Locked posts are cut
      (Dec 8, Benton: four posts a week at most); their facts ride on the next card. */
   const K=BKD(),N=AND(),B=BWD();
@@ -2347,9 +2355,9 @@ const PROTO_DOT=false;
    Only real contests that are open and lock within 10 days. Add Army-Navy, Bowl Blitz, and the CFP bracket here once they are real. */
 function gmSoon(now=NOW()){const out=[];const A=AWD();const K=BKD();const N=AND();
   if(N&&anOpen(now)&&Date.parse(N.lock)-now<=10*864e5)out.push({ic:"⚓",label:"Army-Navy",text:`Predict the halftime and final score on the Army-Navy tab. ${N.n} in so far. Locks ${kickD(N.lock)}.`});
-  {const B=BWD();if(B&&bwOpen(now)&&Date.parse(B.lock)-now<=10*864e5)out.push({ic:"🏟️",label:"Bowl Pick 'em",text:`Pick ${B.picks} of ${B.games.length} bowls on the Bowls tab. ${B.n} in so far. Locks ${kickD(B.lock)}.`})}
-  if(K&&bkOpen(now)&&Date.parse(K.lock)-now<=10*864e5)out.push({ic:"🏈",label:"Playoff bracket",text:`Pick all 11 games on the Playoffs tab. ${K.n} in so far. Locks ${kickD(K.lock)}.`});
-  if(A&&awOpen()&&Date.parse(A.lock)-now<=10*864e5)out.push({ic:"🏆",label:"Award Watch",text:`Pick ${A.list.length} award winners on the Awards tab. ${A.n} in so far. Locks ${kick(A.lock)}.`});
+  {const B=BWD();if(B&&bwOpen(now)&&Date.parse(B.lock)-now<=10*864e5)out.push({ic:"🏟️",label:"Bowl Pick 'em",text:`Pick ${B.picks} of ${B.games.length} bowls on the Bowl Pick 'Em tab. ${B.n} in so far. Locks ${kickD(B.lock)}.`})}
+  if(K&&bkOpen(now)&&Date.parse(K.lock)-now<=10*864e5)out.push({ic:"🏈",label:"Playoff bracket",text:`Pick all 11 games on the Playoff Bracket tab. ${K.n} in so far. Locks ${kickD(K.lock)}.`});
+  if(A&&awOpen()&&Date.parse(A.lock)-now<=10*864e5)out.push({ic:"🏆",label:"Award Watch",text:`Pick ${A.list.length} award winners on the Award Watch tab. ${A.n} in so far. Locks ${kick(A.lock)}.`});
   return out}
 /* Whole days between two moments, by the Central calendar. */
 function gmDayGap(a,b){const d=x=>{const s=new Date(x).toLocaleDateString("en-CA",{timeZone:TZ});return Date.parse(s+"T00:00:00Z")};return Math.round((d(b)-d(a))/864e5)}
@@ -2420,42 +2428,39 @@ function gmModel(it){
     if(ch.length)row("🏆",ch.length>1?"Co-winners":"Winner",gmAnd(ch),"gold");
     row("🏈","Final",`Army ${f[0]}, Navy ${f[1]}${h?`. Halftime ${h[0]}-${h[1]}`:""}.`,"blue");
     row("📊","The room",`${P.filter(d=>(d.fa>d.fn)===(f[0]>f[1])).length} of ${P.length} called the winner.`,"purple");
-    /* Award Watch winners ride on this card (Dec 8): the Heisman is the night before. */
-    {const W=AWD(),wc=W&&((W.champs||{})[W.season]||[]);if(wc&&wc.length)row("🏆","Award Watch",`${gmAnd(wc)} ${wc.length>1?"share":"wins"} Award Watch.${W.res&&W.res.heisman?` Heisman: ${W.res.heisman}.`:""}`,"gold");
-      else if(W&&Object.keys(W.res||{}).length)row("🏆","Award Watch",`${Object.keys(W.res).length} of ${W.list.length} winners in. Standings on the Awards tab.`,"gold")}
     M.foot="Full standings on the Army-Navy tab 👉";return M}
   if(it.kind==="bk"||it.kind==="bkr"||it.kind==="bkl"){const K=BKD(),act=gmActive(),seed=n=>`${n} ${K.field[n-1]}`;
     if(it.kind==="bk"){/* One opener for both postseason contests (Dec 6, Benton: refer to both, and no celebration). */
       const N=AND();M.kick="Postseason · Two contests open";M.title="Picks are open";M.sub="Playoff bracket and Army-Navy";
-      row("🏈","Playoff bracket",`Pick all 11 games and the title game total on the Playoffs tab. 1 ${K.field[0]}, 2 ${K.field[1]}, 3 ${K.field[2]}, and 4 ${K.field[3]} have byes.`,"blue");
+      row("🏈","Playoff bracket",`Pick all 11 games and the title game total on the Playoff Bracket tab. 1 ${K.field[0]}, 2 ${K.field[1]}, 3 ${K.field[2]}, and 4 ${K.field[3]} have byes.`,"blue");
       row("⏰","Bracket lock",`${kickD(K.lock)}.`,"red");
       if(N){row("⚓","Army-Navy","Predict the halftime and final score on the Army-Navy tab. Straight up.","blue");row("⏰","Army-Navy lock",`${kickD(N.lock)}.`,"red")}
       row("📝","How it saves","Both save as you go. Change them any time before each lock.");
-      M.foot="Playoffs and Army-Navy tabs in the app 👉";return M}
+      M.foot="Playoff Bracket and Army-Navy tabs in the app 👉";return M}
     if(it.kind==="bkr"){const left=act.length-K.n;M.kick="Playoff bracket · Last call";M.title="Last call";M.sub=`Lock: ${kickD(K.lock)}`;
       row("📝","In so far",`${K.n} of ${act.length} pickers. ${left>0?`${left} still out.`:"Everyone is in!"}`,"gold");
       row("🎯","Don't forget","The title game total breaks ties. A bracket with picks missing scores 0 on those games.","red");
       row("📈","Scoring","Rounds score 1, 2, 4, and 8. A perfect bracket is 28.","purple");
-      M.foot="Playoffs tab in the app 👉";return M}
+      M.foot="Playoff Bracket tab in the app 👉";return M}
     const P=Object.values(K.picks||{}),cnt={};P.forEach(d=>{const c=d.picks&&d.picks.t;if(c)cnt[c]=(cnt[c]||0)+1});const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]);
     M.kick="Playoff bracket · Locked";M.title="Brackets are locked";M.sub=`${P.length} bracket${P.length===1?"":"s"} in. Every pick is public now.`;
     if(top.length)row("🏆","Most picked champion",top.slice(0,3).map(([s,n])=>`${seed(+s)}: ${n} of ${P.length}`).join("\n"),"gold");
     {const lone=top.filter(([,n])=>n===1).map(([s])=>K.field[s-1]);if(lone.length)row("🐺","Lone wolf champions",lone.join(", "),"purple")}
     row("📅","What's next","Quarterfinals Dec 30 and Jan 1. Semifinals Jan 14 and 15. Title game Jan 25.","blue");
-    M.foot="Every bracket is on the Playoffs tab 👉";return M}
+    M.foot="Every bracket is on the Playoff Bracket tab 👉";return M}
   if(it.kind==="bw"||it.kind==="bwr"){const B=BWD(),act=gmActive(),tb=B.games.find(g=>g.id===B.tbId)||B.games[0],f=B.games[0],l=B.games[B.games.length-1];
     if(it.kind==="bw"){M.kick="Postseason · New contest";M.title="Bowl Pick 'em";M.sub=`Lock: ${kickD(B.lock)}`;
       row("🎯",`Pick ${B.picks} of ${B.games.length}`,`Choose any ${B.picks} bowls and pick them against the spread. One field goal counts 3. A bowl you skip scores 0.`,"gold");
       row("🧮","Tiebreaker",`Everyone guesses the total in the ${tb.name}: ${tb.a} vs. ${tb.h}.`,"purple");
       row("📅","Bowl season",`${bwDay(f.kick)} to ${bwDay(l.kick)}. Lines are set and do not move.`,"blue");
       {const N=AND(),K=BKD();if(N&&anOpen())row("⚓","Army-Navy",`Locks ${kickD(N.lock)}. ${N.n} in.`);if(K&&bkOpen())row("🏈","Playoff bracket",`Locks ${kickD(K.lock)}. ${K.n} in.`)}
-      M.foot="Bowls tab in the app 👉";return M}
+      M.foot="Bowl Pick 'Em tab in the app 👉";return M}
     const left=act.length-B.n;M.kick="Bowl Pick 'em · Last call";M.title="Last call";M.sub=`Lock: ${kickD(B.lock)}`;
     row("📝","In so far",`${B.n} of ${act.length} pickers. ${left>0?`${left} still out.`:"Everyone is in!"}`,"gold");
     row("🎯","Don't forget",`${B.picks} picks, your field goal, and the ${tb.name} total. A blank tiebreaker counts as 0.`,"red");
     row("📺","First kickoff",`${f.name}, ${kickD(f.kick)}.`,"blue");
     {const K=BKD();if(K&&bkOpen())row("🏈","Playoff bracket",`Locks ${kickD(K.lock)}. ${K.n} in.`)}
-    M.foot="Bowls tab in the app 👉";return M}
+    M.foot="Bowl Pick 'Em tab in the app 👉";return M}
   if(it.kind==="ps"){const B=BWD(),K=BKD(),day=new Date(ctNoon(it.wid)).toLocaleDateString("en-US",{timeZone:TZ,month:"short",day:"numeric"});
     M.kick=`Postseason · ${day}`;M.title="Postseason standings";M.sub="Bowl Pick 'em and the Playoff bracket";
     const top3=R=>R.filter(r=>r.rank&&r.rank<=3).slice(0,5).map(r=>`${r.rank}. ${nm(r.pid).replace(/\.$/,"")}: ${r.pts} pts`).join("\n");
@@ -2469,12 +2474,29 @@ function gmModel(it){
       else if(ch.length)row("🏆","Bracket winner",gmAnd(ch),"blue");
       else if(!res){const cnt={},P=Object.values(K.picks||{});P.forEach(d=>{const c=d.picks&&d.picks.t;if(c)cnt[c]=(cnt[c]||0)+1});const tp=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,3);if(tp.length)row("🏈","Most picked champion",tp.map(([sd,n])=>`${K.field[sd-1]}: ${n} of ${P.length}`).join("\n"),"blue")}
       else{const R=Object.entries(K.picks||{}).filter(([p])=>!removed().includes(p)).map(([pid,d])=>({pid,pts:bkScore(d,K.res||{})})).sort((a,b)=>b.pts-a.pts);let rk=0,pv=null;R.forEach((r,i)=>{if(r.pts!==pv){rk=i+1;pv=r.pts}r.rank=rk});row("🏈",`Playoff bracket · ${res} of 11 in`,top3(R),"blue")}}
-    M.foot="Bowls and Playoffs tabs in the app 👉";return M}
+    M.foot="Bowls and Playoff Bracket tabs in the app 👉";return M}
   if(it.kind==="pf"){const s=GM_PF.season;M.kick=`${s} postseason · Final`;M.title="Postseason champions";M.sub="Every title of the year";M.confetti=true;
     const wc=offCcWid(),C=wc&&champOf(wc);if(C)row("☝️",`${s} season champion`,gmAnd(C.champs.map(x=>x.pid)),"gold");
     const lst=[["⚓","Army-Navy",AND()],["🏆","Award Watch",AWD()],["🏟️","Bowl Pick 'em",BWD()],["🏈","Playoff bracket",BKD()]];
     for(const [ic,n,X] of lst){const ch=X&&((X.champs||{})[X.season]||[]);if(ch&&ch.length)row(ic,n,gmAnd(ch),"blue")}
     M.foot="See you in August 👉";return M}
+  if(it.kind==="awa"||it.kind==="awf"){const A=AWD(),R=A.res||{},P=awField(),Sc=awRank(awScore(P,awRes())),strip=x=>String(x).replace(/\.$/,"");
+    const cnt=(k,w)=>P.filter(x=>{const a=A.list.find(z=>z.k===k);return a&&x.p[k]===a.c.indexOf(w)}).length;
+    const top=Sc.filter(x=>x.rk<=3).slice(0,5).map(x=>`${x.rk}. ${strip(x.name)}: ${x.pts} pts`).join("\n");
+    const heis=A.list.find(a=>/heis/.test(a.k));
+    if(it.kind==="awa"){const won=A.list.filter(a=>R[a.k]&&a!==heis);
+      M.kick="Award Watch · Awards night";M.title="The envelopes are open";M.sub=`${won.length} of ${A.list.length} winners in`;
+      row("🏆","Winners",won.map(a=>`${a.n}: ${R[a.k]} (${cnt(a.k,R[a.k])} of ${P.length})`).join("\n"),"gold");
+      if(top)row("📊","Leaders",top,"blue");
+      if(heis&&!R[heis.k])row("🎯","Still to come","The Heisman, Sat, Dec 12. Its winner's points break any tie.","purple");
+      M.foot="Award Watch tab in the app 👉";return M}
+    const ch=(A.champs||{})[A.season]||[];
+    M.kick="Award Watch · Final";M.title=ch.length===1?`${strip(nm(ch[0]))} wins Award Watch!`:ch.length?"We have co-winners!":"Award Watch is final";M.sub="All six winners are in";M.confetti=true;
+    if(heis&&R[heis.k])row("🏆","Heisman Trophy",`${R[heis.k]} (${cnt(heis.k,R[heis.k])} of ${P.length} picked)${Number.isInteger(A.tbAns)?`. ${A.tbAns.toLocaleString()} points.`:""}`,"gold");
+    if(ch.length)row("👑",ch.length>1?"Co-winners":"Winner",gmAnd(ch),"gold");
+    if(top)row("📊","Final standings",top,"blue");
+    if(!Number.isInteger(A.tbAns))row("🎯","Tiebreaker","Heisman points not entered yet. A tie at the top waits on them.","red");
+    M.foot="Award Watch tab in the app 👉";return M}
   if(it.kind==="awr"){const A=AWD(),act=gmActive();
     M.kick="Award Watch · Last call";M.title="Last call";M.sub=`Lock: ${kick(A.lock)}`;
     row("📝","In so far",`${A.n} of ${act.length} pickers. ${act.length-A.n>0?`${act.length-A.n} still out.`:"Everyone is in!"}`,"gold");
@@ -2492,7 +2514,7 @@ function gmModel(it){
     row("✂️","Finalist day","Most awards cut to 3 finalists today. Some picks are already dead.","red");
     row("📅","Winners","Most awards Thu Dec 10. Heisman Sat Dec 12.");
     M.rows.push({ic:"🤖",label:"The Computer",text:"Took every favorite. Beat the Computer.",fun:true});
-    M.foot="Every pick is on the Awards tab 👉";return M}
+    M.foot="Every pick is on the Award Watch tab 👉";return M}
   if(it.kind==="aw"){const A=AWD(),act=gmActive();
     M.kick="New contest · Just for fun";M.title="Award Watch";M.sub=`Lock: ${kick(A.lock)}`;M.confetti=true;
     row("🏆",`Pick ${A.list.length} winners`,"Heisman, Davey O'Brien, Doak Walker, Biletnikoff, Bednarik, and Coach of the Year. 10 contenders each.","gold");
@@ -2672,7 +2694,7 @@ function renderGM(){const el=$("#v-groupme");if(!state.isOwner){el.innerHTML="";
   const fT=ms=>Number.isFinite(ms)?new Date(ms).toLocaleTimeString("en-US",{timeZone:TZ,hour:"numeric",minute:"2-digit"}):"";
   const today=gmDayKey(NOW());
   const dayH=ms=>{if(!Number.isFinite(ms))return "Later";const k=gmDayKey(ms),d=new Date(ms).toLocaleDateString("en-US",{timeZone:TZ,weekday:"short",month:"short",day:"numeric"});return k===today?`Today · ${d}`:k===gmDayKey(NOW()+864e5)?`Tomorrow · ${d}`:d};
-  const chip=x=>({aw:"🏆",awr:"🏆",awl:"🏆",bk:"🏈",bkr:"🏈",bkl:"🏈",an:"⚓",anr:"⚓",anl:"⚓",anf:"⚓",bw:"🏟️",bwr:"🏟️",ps:"📊",pf:"☝️"})[x.kind]||"📅";
+  const chip=x=>({aw:"🏆",awr:"🏆",awl:"🏆",awa:"🏆",awf:"🏆",bk:"🏈",bkr:"🏈",bkl:"🏈",an:"⚓",anr:"⚓",anl:"⚓",anf:"⚓",bw:"🏟️",bwr:"🏟️",ps:"📊",pf:"☝️"})[x.kind]||"📅";
   const fD=ms=>Number.isFinite(ms)?new Date(ms).toLocaleDateString("en-US",{timeZone:TZ,month:"short",day:"numeric"}):"";
   const row=(x,dated)=>{const lbl=`${x.wk?`Week ${x.wk} · `:""}${esc(x.label)}`,inner=`<span class="gmt">${esc(dated?fD(x.slot):fT(x.slot))}</span><span class="gmic" aria-hidden="true">${chip(x)}</span><span class="gml">${lbl}</span>${st(x)}`;
     return x.ahead?`<li class="ahead"><div>${inner}</div></li>`:`<li><button type="button" data-gmsel="${esc(x.key)}" aria-current="${!!it&&x.key===it.key}">${inner}</button></li>`};
@@ -2790,7 +2812,7 @@ const GO_TILES=[
   ["survivor","\u{1F480}","Survivor","One miss, you're out","Who's still alive"],
   ["players","\u{1F575}\uFE0F","Pickers","Scout the field","Records and tendencies"],
   ["rankings","\u{1F4CB}","Teams","Do your homework","Polls, power, ATS"],
-  ["playoffs","\u{1F3DF}\uFE0F","Playoffs","Call your bracket","Pick the ship"],
+  ["playoffs","\u{1F3C8}","Playoff Bracket","Call your bracket","Pick the ship"],
   ["rules","\u{1F4D6}","Rules","Read the rulebook","Before you argue"],
   ["profile","⚙️","Settings","Suit up","Your look, theme, and PIN"]];
 function goTiles(cur){return `<h2 class="gohead">Around the league</h2><nav class="gotiles" aria-label="Other tabs">${GO_TILES.filter(t=>t[0]!==cur&&!(t[0]==="survivor"&&svHidden())).map(([v,ic,tab,head,sub])=>`<a class="gotile" href="#${v}"><span class="goic" aria-hidden="true">${ic}</span><span><b>${tab}</b><strong>${head}</strong><small>${sub}</small></span></a>`).join("")}</nav>`}
@@ -2831,25 +2853,27 @@ function offContests(){const out=[],t=NOW();
     let tx;if(open)tx=bwDone()?`You're in. Change it until ${kickD(B.lock)}.`:n?`Still needs ${gmAndTxt(miss)}. Locks ${kickD(B.lock)}.`:`Pick ${B.picks} of ${B.games.length} bowls against the spread. Locks ${kickD(B.lock)}.`;
     else if(ch.length)tx=`${ch.length>1?"Co-winners":"Winner"}: ${gmAnd(ch)}.`;
     else{const R=bwRows(B),me=R.find(r=>r.pid===state.uid);const fin=B.games.filter(g=>bwDecided(B.res[g.id])).length;tx=me?`You are ${me.rank===1&&R.filter(r=>r.rank===1).length>1?"T-":""}${ordinal(me.rank)} with ${me.pts} pts, ${me.left} picks left. ${fin} of ${B.games.length} bowls final.`:`Locked. ${fin} of ${B.games.length} bowls final.`}
-    out.push({lock:B.lock,ic:"🏟️",name:"Bowl Pick 'em",href:"#bowls",hot:open&&!bwDone(),text:tx})}
+    out.push({lock:B.lock,ic:"🏟️",name:"Bowl Pick 'Em",href:"#bowls",hot:open&&!bwDone(),text:tx})}
   const K=BKD();if(K){const open=bkOpen(),ch=(K.champs||{})[K.season]||[],n=Object.keys(bkMine().picks||{}).length;
-    out.push({lock:K.lock,ic:"🏈",name:"Playoff bracket",href:"#playoffs",hot:open&&!bkDone(),
+    out.push({lock:K.lock,ic:"🏈",name:"Playoff Bracket",href:"#playoffs",hot:open&&!bkDone(),
       text:open?(bkDone()?`You're in. Change it until ${kickD(K.lock)}.`:`Pick all 11 games and the title game total. ${n?`${n} of 11 picked. `:""}Locks ${kickD(K.lock)}.`):ch.length?`${ch.length>1?"Co-winners":"Winner"}: ${gmAnd(ch)}.`:"Locked. Results go in after each game. Title game Mon, Jan 25."})}
   const W=AWD();if(W){const ch=(W.champs||{})[W.season]||[],won=Object.keys(W.res||{}).length;
     out.push({lock:W.lock,ic:"🏆",name:"Award Watch",href:"#awards",hot:awOpen()&&!awDone(),
       text:awOpen()?`Pick ${W.list.length} award winners. Locks ${kick(W.lock)}.`:ch.length?`${ch.length>1?"Co-winners":"Winner"}: ${gmAnd(ch)}.`:won?`${won} of ${W.list.length} winners in. The Heisman is Sat, Dec 12.`:"Locked. Winners Thu, Dec 10, and the Heisman Sat, Dec 12."})}
-  return out.sort((a,b)=>{const ao=Date.parse(a.lock)>t,bo=Date.parse(b.lock)>t;return (bo-ao)||Date.parse(a.lock)-Date.parse(b.lock)})}
+  /* Fixed order, the same as the tab bar (Dec 8, Benton): Award Watch, Army-Navy, Bowl Pick 'Em, Playoff Bracket. */
+  const ORD=["Award Watch","Army-Navy","Bowl Pick 'Em","Playoff Bracket"];
+  return out.sort((a,b)=>ORD.indexOf(a.name)-ORD.indexOf(b.name))}
 const gmAndTxt=a=>a.length<3?a.join(" and "):a.slice(0,-1).join(", ")+", and "+a[a.length-1];
 function offPanel(){const s=state.config&&state.config.season,wid=offCcWid(),C=wid&&champOf(wid);
-  let h=`<div class="panel offhero"><p class="offkick">${esc(s)} season · Final</p><h2>That's a wrap on ${esc(s)}</h2>`;
+  let h=`<div class="panel offhero"><p class="offkick">${esc(s)} Season · Final</p><h2>That's A Wrap On ${esc(s)}</h2>`;
   if(C&&C.podium.length){const med=["🥇","🥈","🥉"];
     h+=`<ol class="offpod">${C.podium.map(p=>`<li class="pod${p.rank}"><span class="offmed" aria-hidden="true">${med[p.rank-1]||""}</span><span class="offnm">${esc(nm(p.pid))}${champTag(p.pid)}</span><span class="offpts"><b>${p.pts}</b> pts · ${p.w}-${p.l}</span></li>`).join("")}</ol>`;
     const champ=C.champs.map(x=>nm(x.pid).replace(/\.$/,""));
     h+=`<p class="offnote">Thanks for playing the Redshirt season. In ${+s+1} the stakes are real: buy-ins, payouts, and a title to defend. ${champ.length>1?`${gmAnd(C.champs.map(x=>x.pid))} enter`:`${esc(champ[0])} enters`} ${+s+1} as the champ to beat. Weekly picks return in late August.</p>`}
   else h+=`<p class="offnote">Thanks for playing. Weekly picks return in late August.</p>`;
-  h+=`<p class="offlinks"><a href="#standings">Final standings</a> · <a href="#recap">Season recap</a></p></div>`;
+  h+=`<p class="offlinks"><a href="#standings">Final Standings</a> · <a href="#recap">Season Recap</a></p></div>`;
   const L=offContests();
-  if(L.length)h+=`<h2 class="rh offh">Postseason contests</h2><div class="offc">${L.map(c=>`<a class="offrow${c.hot?" hot":""}" href="${c.href}"><span class="offic" aria-hidden="true">${c.ic}</span><span class="offtx"><b>${esc(c.name)}</b><span>${esc(c.text)}</span></span><span class="offgo" aria-hidden="true">›</span></a>`).join("")}</div>`;
+  if(L.length)h+=`<h2 class="rh offh">Postseason Contests</h2><div class="offc">${L.map(c=>`<a class="offrow${c.hot?" hot":""}" href="${c.href}"><span class="offic" aria-hidden="true">${c.ic}</span><span class="offtx"><b>${esc(c.name)}</b><span>${esc(c.text)}</span></span><span class="offgo" aria-hidden="true">›</span></a>`).join("")}</div>`;
   return h}
 function renderPicks(){
   const el=$("#v-picks"),w=curWeek(),wid=currentWeekId();
@@ -3424,7 +3448,7 @@ function cfpConfKey(c){const s=String(c||"").toLowerCase();
 /* Group of Six bid when no G6 team is in the CFP top 25 (Dec 4, 1.64 and 1.65). The committee keeps ranking privately until
    it reaches one; the app estimates that team with no hand entry: the G6 team with the best average of its AP poll spot (ranked
    1 to 25, then the others receiving votes in order from 26, else 50) and its SP+ rank (else 140), ties to SP+. A commissioner
-   pick for the season (config.cfpG6 {season, team}, set on the Playoffs tab) wins over the estimate. The team is seeded after
+   pick for the season (config.cfpG6 {season, team}, set on the Playoff Bracket tab) wins over the estimate. The team is seeded after
    every ranked team, so it takes the 12 seed. The page says the method is an estimate. */
 function g6Estimate(conf,ap,sp){const apPos={};((ap&&ap.teams)||[]).forEach(t=>{apPos[canon(t.team)]=Number(t.rank)});
   ((ap&&ap.others)||[]).slice().sort((a,b)=>(b.pts||b.points||0)-(a.pts||a.points||0)).forEach((t,i)=>{const n=canon(t.team);if(apPos[n]==null)apPos[n]=26+i});
@@ -4396,7 +4420,7 @@ function unlockForm(w){const orig=w.origDeadline&&Date.parse(w.origDeadline)>NOW
   return `<div class="autobar"><label for="unlockAt" class="note">New deadline</label><input type="datetime-local" id="unlockAt" value="${toLocalInput(orig)}"><button class="btn" data-act="unlock">Unlock picks</button></div>
   ${info("unlock",`Unlocking hides everyone's picks again and lets pickers change them until the new deadline. Pickers already saw the picks while the week was locked. Games that already kicked off can still be picked, so set the deadline before the first kickoff you care about.${w.origDeadline?" The original deadline was "+kick(w.origDeadline)+".":""}`)}`}
 /* Commissioner only. Pages report tabs in small batches, never on a poll. Sheet times come from saved picks. */
-const ENG_NAMES={scoreboard:"Scoreboard",picks:"Picks",standings:"Standings",recap:"Recap",survivor:"Survivor",players:"Pickers",rankings:"Teams",playoffs:"Playoffs",rules:"Rules",profile:"Settings"};
+const ENG_NAMES={scoreboard:"Scoreboard",picks:"Picks",standings:"Standings",recap:"Recap",survivor:"Survivor",players:"Pickers",rankings:"Teams",playoffs:"Playoff Bracket",awards:"Award Watch",armynavy:"Army-Navy",bowls:"Bowl Pick 'Em",rules:"Rules",profile:"Settings"};
 /* Engagement (Dec 4, 1.63, Benton: see who uses the app on a regular basis, and how many weeks each picker turned in).
    Window: Today, 7 days (default), 30 days, All time. Days active and tab opens read the daily counts the server keeps
    since Dec 4 (engage.byDay, Central dates); All time reads the running totals since Nov 3. Sort: Most active (days, then
