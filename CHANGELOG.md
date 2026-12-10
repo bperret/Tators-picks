@@ -181,6 +181,7 @@ Every shipped feature and fix, newest first. Ideas not built yet are in the Idea
 
 | Date | Change | Commit |
 |---|---|---|
+| Dec 9 | Tracker: 58 Ring of Honor look settled: gold card, a Standings fold, closed by default | `67bc5f0` |
 | Dec 9 | Tracker: 58 Ring of Honor locked to true champions only (Season, Conference Champion Week, Bowl, Playoff), a fixed list in code, revisited when payouts or contests change | `b3b0266` |
 | Dec 9 | Tracker: 58 Ring of Honor holds Season, Conference Champion Week, Bowl, and Playoff champions; 44 quarter mark falls back to a drawn silver coin | `cf33806` |
 | Dec 9 | Tracker: 57 (week phase card) thrown out; 58 Ring of Honor is now one all-seasons card at the bottom of Standings, not banners; 44 quarter champion mark planned as a drawn SVG glyph, 🌓 as text fallback | `c199bf4` |
