@@ -415,6 +415,14 @@ nav.tabs a.hot::after{content:"";display:inline-block;width:8px;height:8px;borde
 .awri{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#1b1b1b;border:1px solid #7a6118;font-size:1rem}
 .awrun b{font-size:.78rem;line-height:1.15}.awrun small{font-size:.7rem;color:#b9a874;line-height:1.15}
 .awrun li.done{opacity:.5}.awrun li.next .awri{border:2px solid #ffe08a;box-shadow:0 0 10px rgba(255,214,90,.6)}.awrun li.next b{color:#f2c230}
+.awtv{margin:0 0 12px;border:1px solid #c9a227;border-radius:10px;background:#0f0f0f;color:#f5ecd0;padding:8px 10px}
+.awtvg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.awtvc{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;padding:10px 8px;border:1px dashed #7a6118;border-radius:8px;background:radial-gradient(circle at 50% 0,#2a2108,#0f0f0f 70%)}
+.awtvc b{font-size:.82rem;line-height:1.2;color:#f2c230}.awtvc small{font-size:.7rem;color:#b9a874;line-height:1.25}
+.awtvnet{font-family:var(--cond);font-weight:800;letter-spacing:.14em;font-size:.72rem;background:#f2c230;color:#1a1300;border-radius:4px;padding:1px 8px;margin-bottom:2px}
+.awtvt{font-family:var(--cond);font-weight:700;font-size:.95rem;letter-spacing:.04em}.awtvh{font-family:var(--cond);font-weight:800;font-size:1.25rem;color:#ffe08a;line-height:1.1}
+.awtvs{margin-top:auto;padding-top:3px;font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:#b9a874}
+.awtvc.live{border:2px solid #ffe08a;box-shadow:0 0 12px rgba(255,214,90,.55)}.awtvc.live .awtvs{color:#ff6b6b;font-weight:700}.awtvc.done{opacity:.5}
 .awticket{display:flex;align-items:stretch;margin:0 0 12px;border-radius:8px;background:#f2c230;color:#1a1300;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.25)}
 .awadmit{display:grid;place-items:center;padding:6px 10px;font-family:var(--cond);font-weight:800;text-transform:uppercase;letter-spacing:.12em;font-size:.72rem;line-height:1.1;text-align:center;border-right:2px dashed #1a1300;background:#e0b93a}
 .awticket .awcount{margin:0;padding:8px 12px;font-weight:700;font-size:.9rem;line-height:1.35;align-self:center}
@@ -1146,7 +1154,8 @@ svg.trend .dot{fill:var(--flag);stroke:var(--ink);stroke-width:1}
         <li>Pick the winner of six national awards: the Heisman, Davey O'Brien, Doak Walker, Biletnikoff, Bednarik, and Coach of the Year. Picks locked Monday, November 23, at 10 PM CT.</li>
         <li>A right pick is worth the number of pickers who picked that award divided by the number who took that winner, so a lone right call is worth the most. A wrong or blank pick is 0. Most points wins.</li>
         <li>Tiebreaker: the closest guess of the Heisman winner's total points. A blank guess counts as 0. Exact ties share.</li>
-        <li>Winners: most awards Thursday, December 10; the Heisman Saturday, December 12. The winner gets an Award Watch win on their career stats. No season points.</li>
+        <li>Winners: five awards on The Home Depot College Football Awards, Friday, December 11, 6 to 8 PM CT on ESPN. The Heisman on the Heisman Trophy presentation, Saturday, December 12, 6 PM CT on ABC.</li>
+        <li>The winner gets an Award Watch win on their career stats. No season points.</li>
         <li>The Computer takes the top pick for every award. It plays unranked and cannot win.</li>
       </ul></details>
       <details id="bracketRule"><summary class="rh">Playoff Bracket</summary>
@@ -1997,10 +2006,25 @@ function awBanner(){const A=AWD();if(!A||!awOpen())return "";const L=A.list.leng
   return `<a class="awban${awOpen()&&!awDone()?" due":""}" href="#awards"><span aria-hidden="true">🏆</span><span>${t}</span><span aria-hidden="true">›</span></a>`}
 /* Award Watch look (Nov 20, Benton: black and gold, awards night, as flavorful as Army-Navy). A generic gold cup, not any award's real statuette. */
 const AW_TROPHY=`<svg class="awcup" viewBox="0 0 64 80" width="56" height="70" aria-hidden="true"><defs><linearGradient id="awgold" x1="0" x2="1"><stop offset="0" stop-color="#8a6a12"/><stop offset=".45" stop-color="#ffe08a"/><stop offset="1" stop-color="#a77d16"/></linearGradient></defs><path d="M14 12H6c0 10 5 15 11 15M50 12h8c0 10-5 15-11 15" fill="none" stroke="url(#awgold)" stroke-width="3"/><path d="M14 6h36v12c0 13-8 23-18 23S14 31 14 18z" fill="url(#awgold)"/><path d="M32 12l2.4 5 5.4.6-4 3.7 1.1 5.3-4.9-2.7-4.9 2.7 1.1-5.3-4-3.7 5.4-.6z" fill="#fff6d0"/><rect x="28" y="41" width="8" height="11" fill="url(#awgold)"/><path d="M20 52h24l3 8H17z" fill="url(#awgold)"/><rect x="13" y="60" width="38" height="9" rx="1.5" fill="#141414" stroke="url(#awgold)" stroke-width="2"/></svg>`;
+/* Where to watch (Dec 10, Benton). ESPN's Nov 24 release: The Home Depot College Football Awards, Fri Dec 11, 7 to 9 PM ET
+   on ESPN from Bristol, Conn. NCAA.com, Dec 7: the Heisman, Sat Dec 12, 7 PM ET on ABC from New York. The Heisman end time is
+   not published, so its step counts as done 90 minutes after the start. Times in UTC; the page shows Central. Update for 2027. */
+const AW_TV={show:{ic:"🎬",n:"The Home Depot College Football Awards",short:"Awards show",at:"2026-12-12T00:00:00Z",end:"2026-12-12T02:00:00Z",tv:"ESPN",where:"Bristol, Conn.",what:"Davey O'Brien, Doak Walker, Biletnikoff, Bednarik, and Coach of the Year"},
+  heis:{ic:"🏆",n:"Heisman Trophy Presentation",short:"Heisman night",at:"2026-12-13T00:00:00Z",end:"2026-12-13T01:30:00Z",tv:"ABC",where:"New York",what:"The Heisman, and its points total for the tiebreaker"}};
+const awDay=x=>new Date(x.at).toLocaleDateString("en-US",{timeZone:TZ,weekday:"short",month:"short",day:"numeric"});
+const awHr=iso=>new Date(iso).toLocaleTimeString("en-US",{timeZone:TZ,hour:"numeric",minute:"2-digit"}).replace(":00","");
+/* "Fri Dec 11, 6 PM CT on ESPN" */
+const awTvLine=x=>`${awDay(x).replace(",","")}, ${awHr(x.at)} CT on ${x.tv}`;
+/* How to watch: two tickets side by side, the awards show and the Heisman. Live while on, dimmed once over. */
+function awWatch(){const now=Date.now();
+  return `<div class="awtv"><div class="awruntt">How to watch</div><div class="awtvg">${[AW_TV.show,AW_TV.heis].map(x=>{const st=Date.parse(x.at),en=Date.parse(x.end),live=now>=st&&now<en,done=now>=en;
+    return `<div class="awtvc${live?" live":done?" done":""}"><span class="awtvnet">${esc(x.tv)}</span><b>${esc(x.n)}</b>
+      <span class="awtvt">${esc(awDay(x))}</span><span class="awtvh">${esc(x.end&&x===AW_TV.show?awHr(x.at).replace(/ [AP]M$/,"")+" to "+awHr(x.end):awHr(x.at))} CT</span>
+      <small>${esc(x.what)}</small><span class="awtvs">${live?"🔴 On now":done?"Over":esc(x.where)}</span></div>`}).join("")}</div></div>`}
 /* Run of show: the lock, finalist day, the awards show, the Heisman. Past steps dim; the next one glows. */
 function awShow(A){const lk=Date.parse(A.lock),now=Date.now(),Y=new Date(lk).getUTCFullYear();
   const at=(m,d)=>Date.UTC(Y,m,d,23,59);
-  const S=[["🔏","Ballots seal",kick(A.lock),lk],["📋","Finalists named","Tue Nov 24",at(10,24)],["🎬","Awards show","Thu Dec 10",at(11,10)],["🏆","Heisman night","Sat Dec 12",at(11,12)]];
+  const S=[["🔏","Ballots seal",kick(A.lock),lk],["📋","Finalists named","Tue Nov 24",at(10,24)],[AW_TV.show.ic,AW_TV.show.short,`${awDay(AW_TV.show).replace(",","")} · ${AW_TV.show.tv}`,Date.parse(AW_TV.show.end)],[AW_TV.heis.ic,AW_TV.heis.short,`${awDay(AW_TV.heis).replace(",","")} · ${AW_TV.heis.tv}`,Date.parse(AW_TV.heis.end)]];
   const nx=S.findIndex(x=>x[3]>now);
   return `<div class="awrun"><div class="awruntt">Run of show</div><ol>${S.map((x,i)=>`<li class="${i<nx||nx<0?"done":i===nx?"next":""}"><span class="awri" aria-hidden="true">${x[0]}</span><b>${esc(x[1])}</b><small>${esc(x[2])}</small></li>`).join("")}</ol></div>`}
 function renderAW(){const el=$("#v-awards"),A=AWD();if(!A){el.innerHTML="";return}
@@ -2014,8 +2038,8 @@ function renderAW(){const el=$("#v-awards"),A=AWD();if(!A){el.innerHTML="";retur
       <p class="awwhen">${pre?`Ballots seal ${esc(kick(A.lock))}`:`Ballots sealed ${esc(kick(A.lock))}`}</p>
       <p class="awfine">No season points. The winner gets an Award Watch win in Career wins. 2026 is free; starting in 2027 the winner also gets 1% of the pot.</p>
     </div><div class="awbulbs" aria-hidden="true"></div></div>`;
-  h+=awShow(A);
-  h+=`<div class="awticket"><span class="awadmit" aria-hidden="true">Admit<br>one</span><p class="awcount">${pre?`${awCount()} of ${L.length} awards picked. ${A.n} picker${A.n===1?"":"s"} in so far. Picks save as you tap.`:`${P.length} picker${P.length===1?"":"s"} in. ${nRes?`${nRes} of ${L.length} winners in.`:"Winners come in Dec 10 and Dec 12."}`}</p></div>`;
+  h+=awShow(A)+awWatch();
+  h+=`<div class="awticket"><span class="awadmit" aria-hidden="true">Admit<br>one</span><p class="awcount">${pre?`${awCount()} of ${L.length} awards picked. ${A.n} picker${A.n===1?"":"s"} in so far. Picks save as you tap.`:`${P.length} picker${P.length===1?"":"s"} in. ${nRes?`${nRes} of ${L.length} winners in.`:`Winners come in ${awDay(AW_TV.show)} and ${awDay(AW_TV.heis)}.`}`}</p></div>`;
   if(state.isOwner&&pre&&A.entered){const E=Object.entries(A.entered);h+=`<div class="game awadm"><b>Commish: who is in</b><span>${E.length?E.map(([p,c])=>`${esc(nm(p))} (${c}${(A.tbIn||[]).includes(p)?", TB":""})`).join(", "):"Nobody yet."}</span></div>`}
   L.forEach((a,ai)=>{const S=awSplit(P,a.k,a.c.length),mine=d[a.k],w=a.k in R?R[a.k]:null;
     h+=`<div class="game awcard"><div class="awcat">Category ${ai+1} of ${L.length}</div><div class="awhead"><span class="awe" aria-hidden="true">${a.e}</span><div><b>${esc(a.n)}</b><small>${esc(a.what)} · ${esc(a.when)}</small></div></div>
@@ -2031,7 +2055,7 @@ function renderAW(){const el=$("#v-awards"),A=AWD();if(!A){el.innerHTML="";retur
     const robo=L.reduce((t,a)=>t+(R[a.k]===0?awVal(awSplit(P,a.k,a.c.length),0):0),0);
     h+=`<h3 class="rh awrh">🏆 ${fin?"Final standings":"Standings so far"}</h3><table class="bwt"><thead><tr><th>#</th><th>Picker</th><th class="n">Right</th><th class="n">Pts</th><th class="n">TB</th></tr></thead><tbody>${Sc.map(r=>`<tr class="${r.id===state.uid?"me":""}"><td>${r.rk}</td><td>${esc(r.name)}</td><td class="n">${r.hits}</td><td class="n">${r.pts}</td><td class="n">${r.tb==null?"—":r.tb.toLocaleString("en-US")}${r.miss!=null?`<small class="awoff">${r.miss.toLocaleString("en-US")} off</small>`:""}</td></tr>`).join("")}
       <tr><td>—</td><td>🤖 The Computer<small class="awoff">all top picks</small></td><td class="n">${L.filter(a=>R[a.k]===0).length}</td><td class="n">${Math.round(robo*10)/10}</td><td class="n">—</td></tr></tbody></table>
-      <p class="note">${Number.isInteger(ans)?`Tiebreaker: the Heisman winner had ${ans.toLocaleString("en-US")} points. A blank guess counts as 0.`:"The tiebreaker counts once the Heisman points are in, Dec 12."} Exact ties share.</p>`}
+      <p class="note">${Number.isInteger(ans)?`Tiebreaker: the Heisman winner had ${ans.toLocaleString("en-US")} points. A blank guess counts as 0.`:`The tiebreaker counts once the Heisman points are in, ${awDay(AW_TV.heis)}.`} Exact ties share.</p>`}
   h+=`<div class="rulesbox awrules"><h3 class="rh">📜 Program notes: how it works</h3><ul>
       <li>Pick one winner for each of the ${L.length} awards before the lock. Tap again to clear a pick. You can change picks until the lock.</li>
       <li>A right pick is worth the number of pickers who picked that award ÷ the number who took that winner. If you are the only one of 12 on him, that is 12 points. If all 12 had him, everyone gets 1.</li>
@@ -2040,8 +2064,8 @@ function renderAW(){const el=$("#v-awards"),A=AWD();if(!A){el.innerHTML="";retur
       <li>No season points. The winner, or everyone tied for 1st after the tiebreaker, gets an Award Watch win in Career wins. 2026 is free, like everything else. Starting in 2027 the winner also gets 1% of the pot.</li>
       <li>Values show after the lock, so nobody can chase the room. A player cut from the finalists on Nov 24 can no longer win.</li>
       <li>The Computer takes the top pick every time (the betting favorite for the Heisman). It plays unranked and cannot win.</li></ul></div>
-    <div class="awcarpet"><span class="awrope" aria-hidden="true"></span><p>🎤 The envelope, please.</p><p class="awcs2">Awards Thu Dec 10 · Heisman Sat Dec 12</p><span class="awrope" aria-hidden="true"></span></div>
-    ${info("awproto",`Each list is the projected top 10 as of Nov 18, most likely first. Sources: the semifinalist lists (Bednarik Nov 10, Biletnikoff Nov 16, Davey O'Brien and Doak Walker Nov 17), Heisman prediction markets and sportsbooks (Nov 15 to 17), Coach of the Year coverage, and season stats. The awards show date is Dec 10 per the Maxwell Award's release; some school releases say Dec 11.`)}`;
+    <div class="awcarpet"><span class="awrope" aria-hidden="true"></span><p>🎤 The envelope, please.</p><p class="awcs2">${esc(AW_TV.show.short)} · ${esc(awTvLine(AW_TV.show))}</p><p class="awcs2">${esc(AW_TV.heis.short)} · ${esc(awTvLine(AW_TV.heis))}</p><span class="awrope" aria-hidden="true"></span></div>
+    ${info("awproto",`Each list is the projected top 10 as of Nov 18, most likely first. Sources: the semifinalist lists (Bednarik Nov 10, Biletnikoff Nov 16, Davey O'Brien and Doak Walker Nov 17), Heisman prediction markets and sportsbooks (Nov 15 to 17), Coach of the Year coverage, and season stats. Show times: ESPN's Nov 24 finalists release (The Home Depot College Football Awards, Fri Dec 11, 7 to 9 PM ET on ESPN) and NCAA.com, Dec 7 (Heisman, Sat Dec 12, 7 PM ET on ABC). Earlier releases from August said Dec 10. Leonard Moore (CB, Notre Dame) was added to the Bednarik list Dec 10: he is a finalist who was not in the Nov 18 top 10, so nobody picked him.`)}`;
   el.innerHTML=h}
 /* Each tap saves the whole sheet. The page shows the change at once and puts it back if the server refuses. */
 document.addEventListener("click",async e=>{const b=e.target.closest("#v-awards [data-aw]");if(!b||b.disabled)return;const A=AWD();if(!A)return;
@@ -2248,7 +2272,7 @@ window.tpBoard={boardOn,sbFromBoard,sbFromSlate,sbSort}; /* for the browser test
 /* GroupMe tab (commissioner only). One announcement at a time on the weekly rhythm: Preview, Picks live, Last call, Locked, Final and recap.
    Each card is drawn on a canvas as a 1080 px PNG (gmDraw), so the screen shows exactly the image that gets saved, shared, or copied.
    Posted marks save on the server in kv groupme (admin action gmPosted), so every device agrees. */
-const GM_KINDS={an:["Army-Navy open","now, before the Sat 1:45 PM lock"],anr:["Army-Navy last call","Fri and Sat before the lock"],anl:["Army-Navy locked","after the lock"],anf:["Army-Navy final","once the final is in"],bk:["Playoffs and Army-Navy are open","now, before the Army-Navy lock"],bkr:["Bracket last call","lock day"],bkl:["Bracket locked","after the lock"],aw:["Award Watch","now, before the lock"],awr:["Award Watch last call","Monday, lock day"],awl:["Award Watch locked","after the Monday 10 PM lock"],pv:["Preview","Mon"],live:["Picks live","Wed 6 PM"],fri:["Set your lineup","Fri"],last:["Last call","Sat morning"],lock:["Locked","Sat 10:15 AM"],final:["Final and recap","Sunday"],awa:["Award Watch awards night","once the Dec 10 winners are in"],awf:["Award Watch final winners","once the Heisman is in"],bw:["Bowl Pick 'em open","now, before the Tue 4:15 PM lock"],bwr:["Bowl Pick 'em last call","the day before the lock"],ps:["Postseason standings","Sunday"],pf:["Postseason champions","after the title game"]};
+const GM_KINDS={an:["Army-Navy open","now, before the Sat 1:45 PM lock"],anr:["Army-Navy last call","Fri and Sat before the lock"],anl:["Army-Navy locked","after the lock"],anf:["Army-Navy final","once the final is in"],bk:["Playoffs and Army-Navy are open","now, before the Army-Navy lock"],bkr:["Bracket last call","lock day"],bkl:["Bracket locked","after the lock"],aw:["Award Watch","now, before the lock"],awr:["Award Watch last call","Monday, lock day"],awl:["Award Watch locked","after the Monday 10 PM lock"],pv:["Preview","Mon"],live:["Picks live","Wed 6 PM"],fri:["Set your lineup","Fri"],last:["Last call","Sat morning"],lock:["Locked","Sat 10:15 AM"],final:["Final and recap","Sunday"],awa:["Award Watch awards night","after the Fri Dec 11 awards show"],awf:["Award Watch final winners","after the Sat Dec 12 Heisman"],bw:["Bowl Pick 'em open","now, before the Tue 4:15 PM lock"],bwr:["Bowl Pick 'em last call","the day before the lock"],ps:["Postseason standings","Sunday"],pf:["Postseason champions","after the title game"]};
 /* Best time to post each card (Nov 12 timing plan): when this crowd has the phone out. Same times every week trains people to expect them. */
 const GM_BEST={an:["Tue 12:15 PM","Lunch the day after the bracket opener, so the two new contests do not share a post. Gives four days before the Saturday lock."],
   anr:["Fri 12:15 PM","Lunch the day before the game. Leaves Friday night and Saturday morning before the 1:45 PM lock."],
@@ -2290,8 +2314,8 @@ function gmAt(ms,off,hh,mm){const p=gmCtP(ms);let t=Date.UTC(p.y,p.m-1,p.d+off,h
 const gmDayKey=ms=>new Date(ms).toLocaleDateString("en-CA",{timeZone:TZ});
 /* Postseason standings Sundays (Dec 8, Benton's calendar): each Sunday through the last bowl, then the Sunday after the
    semifinals. The postseason final card posts the day after the title game. Update both lists for 2027. */
-/* Award Watch results nights (Dec 8): the awards show Thu Dec 10 and the Heisman Sat Dec 12. Update for 2027. */
-const GM_AW={show:"2026-12-10",heis:"2026-12-12"};
+/* Award Watch results nights: GroupMe posts 30 minutes after each show ends (see AW_TV). */
+const GM_AW={show:gmAt(Date.parse(AW_TV.show.end),0,20,30),heis:gmAt(Date.parse(AW_TV.heis.at),0,20,30)};
 const GM_PS=["2026-12-20","2026-12-27","2027-01-03","2027-01-17"];
 const GM_PF={season:2026,day:"2027-01-26"};
 const ctNoon=(day,h=12,m=15)=>gmAt(Date.parse(day+"T18:00:00Z"),0,h,m);
@@ -2320,9 +2344,9 @@ function gmQueue(){
   /* Award Watch one-offs (item 65): opener (until the lock), Monday's last call (lock day), and Tuesday's locked card. */
   {const A=AWD();if(A){const lk=Date.parse(A.lock),open=t<lk,won=Object.keys(A.res||{}).length>0;
     one("aw",A.season,open,!open,gmAt(lk,-4,12,15));one("awr",A.season,open&&t>=lk-22*3600e3,!open,gmAt(lk,0,12,15));one("awl",A.season,!open,won,gmAt(lk,1,12,15));
-    /* Awards night and the final winners (Dec 8, Benton): after the Dec 10 awards show, then after the Heisman Dec 12. */
+    /* Awards night and the final winners (Dec 8, Benton): 8:30 PM CT after the Fri Dec 11 awards show, then after the Sat Dec 12 Heisman. */
     const R=A.res||{},L=A.list.length,heis=(A.list.find(a=>/heis/.test(a.k))||{}).k,early=Object.keys(R).filter(k=>k!==heis).length;
-    one("awa",A.season,!open&&early>0,false,ctNoon(GM_AW.show,21,0));one("awf",A.season,!open&&Object.keys(R).length>=L,false,ctNoon(GM_AW.heis,21,0))}}
+    one("awa",A.season,!open&&early>0,false,GM_AW.show);one("awf",A.season,!open&&Object.keys(R).length>=L,false,GM_AW.heis)}}
   /* Playoff bracket and Army-Navy (items 2 and 31, Dec 6). The separate Army-Navy and bracket Locked posts are cut
      (Dec 8, Benton: four posts a week at most); their facts ride on the next card. */
   const K=BKD(),N=AND(),B=BWD();
@@ -2488,7 +2512,7 @@ function gmModel(it){
       M.kick="Award Watch · Awards night";M.title="The envelopes are open";M.sub=`${won.length} of ${A.list.length} winners in`;
       row("🏆","Winners",won.map(a=>`${a.n}: ${R[a.k]} (${cnt(a.k,R[a.k])} of ${P.length})`).join("\n"),"gold");
       if(top)row("📊","Leaders",top,"blue");
-      if(heis&&!R[heis.k])row("🎯","Still to come","The Heisman, Sat, Dec 12. Its winner's points break any tie.","purple");
+      if(heis&&!R[heis.k])row("📺","Still to come",`The Heisman: ${awTvLine(AW_TV.heis)}. Its winner's points break any tie.`,"purple");
       M.foot="Award Watch tab in the app 👉";return M}
     const ch=(A.champs||{})[A.season]||[];
     M.kick="Award Watch · Final";M.title=ch.length===1?`${strip(nm(ch[0]))} wins Award Watch!`:ch.length?"We have co-winners!":"Award Watch is final";M.sub="All six winners are in";M.confetti=true;
@@ -2502,7 +2526,7 @@ function gmModel(it){
     row("📝","In so far",`${A.n} of ${act.length} pickers. ${act.length-A.n>0?`${act.length-A.n} still out.`:"Everyone is in!"}`,"gold");
     row("✂️","Why tonight","Most awards cut to 3 finalists tomorrow. Lock in while all 10 names are live.","red");
     row("🐺","Go against the room","A right pick is worth pickers ÷ pickers on that winner. Alone on the right guy? You get the whole room.","purple");
-    row("📅","Winners","Most awards Thu Dec 10. Heisman Sat Dec 12.","blue");
+    row("📺","Where to watch",`Awards show: ${awTvLine(AW_TV.show)}.\nHeisman: ${awTvLine(AW_TV.heis)}.`,"blue");
     M.rows.push({ic:"🎯",label:"Tiebreaker",text:"Guess the Heisman winner's total points. Blank counts as 0.",fun:true});
     M.foot="Award Watch tab in the app 👉";return M}
   if(it.kind==="awl"){const A=AWD(),P=A.picks||{},ps=Object.values(P);
@@ -2512,7 +2536,7 @@ function gmModel(it){
     const solo=A.list.reduce((t,a)=>{const c={};for(const p of ps)if(p[a.k])c[p[a.k]]=(c[p[a.k]]||0)+1;return t+Object.values(c).filter(v=>v===1).length},0);
     if(solo)row("🐺","Lone wolves",`${solo} pick${solo===1?"":"s"} only one picker made. Hit one and you get the whole room.`,"purple");
     row("✂️","Finalist day","Most awards cut to 3 finalists today. Some picks are already dead.","red");
-    row("📅","Winners","Most awards Thu Dec 10. Heisman Sat Dec 12.");
+    row("📺","Where to watch",`Awards show: ${awTvLine(AW_TV.show)}.\nHeisman: ${awTvLine(AW_TV.heis)}.`);
     M.rows.push({ic:"🤖",label:"The Computer",text:"Took every favorite. Beat the Computer.",fun:true});
     M.foot="Every pick is on the Award Watch tab 👉";return M}
   if(it.kind==="aw"){const A=AWD(),act=gmActive();
@@ -2520,7 +2544,7 @@ function gmModel(it){
     row("🏆",`Pick ${A.list.length} winners`,"Heisman, Davey O'Brien, Doak Walker, Biletnikoff, Bednarik, and Coach of the Year. 10 contenders each.","gold");
     row("🐺","Go against the room","A right pick is worth pickers ÷ pickers on that winner. Alone on the right guy? You get the whole room.","purple");
     row("✂️","Why Monday night","Most awards cut to 3 finalists Nov 24. Lock in before the field shrinks.","red");
-    row("📅","Winners","Most awards Thu Dec 10. Heisman Sat Dec 12.","blue");
+    row("📺","Where to watch",`Awards show: ${awTvLine(AW_TV.show)}.\nHeisman: ${awTvLine(AW_TV.heis)}.`,"blue");
     if(A.n)row("📝","In so far",`${A.n} of ${act.length} pickers.`);
     M.rows.push({ic:"🤖",label:"Beat the Computer",text:"The Computer takes every favorite. Fade it and get paid.",fun:true});
     M.foot="Award Watch tab in the app 👉";return M}
@@ -2859,7 +2883,7 @@ function offContests(){const out=[],t=NOW();
       text:open?(bkDone()?`You're in. Change it until ${kickD(K.lock)}.`:`Pick all 11 games and the title game total. ${n?`${n} of 11 picked. `:""}Locks ${kickD(K.lock)}.`):ch.length?`${ch.length>1?"Co-winners":"Winner"}: ${gmAnd(ch)}.`:"Locked. Results go in after each game. Title game Mon, Jan 25."})}
   const W=AWD();if(W){const ch=(W.champs||{})[W.season]||[],won=Object.keys(W.res||{}).length;
     out.push({lock:W.lock,ic:"🏆",name:"Award Watch",href:"#awards",hot:awOpen()&&!awDone(),
-      text:awOpen()?`Pick ${W.list.length} award winners. Locks ${kick(W.lock)}.`:ch.length?`${ch.length>1?"Co-winners":"Winner"}: ${gmAnd(ch)}.`:won?`${won} of ${W.list.length} winners in. The Heisman is Sat, Dec 12.`:"Locked. Winners Thu, Dec 10, and the Heisman Sat, Dec 12."})}
+      text:awOpen()?`Pick ${W.list.length} award winners. Locks ${kick(W.lock)}.`:ch.length?`${ch.length>1?"Co-winners":"Winner"}: ${gmAnd(ch)}.`:won?`${won} of ${W.list.length} winners in. The Heisman: ${awTvLine(AW_TV.heis)}.`:`Locked. Awards show ${awTvLine(AW_TV.show)}. Heisman ${awTvLine(AW_TV.heis)}.`})}
   /* Fixed order, the same as the tab bar (Dec 8, Benton): Award Watch, Army-Navy, Bowl Pick 'Em, Playoff Bracket. */
   const ORD=["Award Watch","Army-Navy","Bowl Pick 'Em","Playoff Bracket"];
   return out.sort((a,b)=>ORD.indexOf(a.name)-ORD.indexOf(b.name))}
