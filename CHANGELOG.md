@@ -181,6 +181,7 @@ Every shipped feature and fix, newest first. Ideas not built yet are in the Idea
 
 | Date | Change | Commit |
 |---|---|---|
+| Dec 9 | Tracker: 58 Ring of Honor holds Season, Conference Champion Week, Bowl, and Playoff champions; 44 quarter mark falls back to a drawn silver coin | `cf33806` |
 | Dec 9 | Tracker: 57 (week phase card) thrown out; 58 Ring of Honor is now one all-seasons card at the bottom of Standings, not banners; 44 quarter champion mark planned as a drawn SVG glyph, 🌓 as text fallback | `c199bf4` |
 | Dec 9 | Tracker: ghost pickers (8) and Awards Night (55) thrown out; pay to play rule; new item 68, optional skippable tutorial in the walk-on; ghost and Awards Night references cleared from 33, 34, 60, 67, and the GroupMe calendar | `0f13565` |
 | Nov 18 | README: preview and ratings jobs, conference standings, late game ATS catch up, moved kickoffs, current Robo-Sharp | `a708633` |
