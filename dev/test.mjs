@@ -1332,6 +1332,22 @@ function sampleStats(){if(sampleStats.D)return sampleStats.D;let seed=11;const r
     await re(m); await m.evaluate(() => window.tpRecap.render());
     const vals = await m.evaluate(() => [...document.querySelectorAll('#v-awards [data-aw="heis"] .awv')].map((x) => x.textContent));
     check("after the lock each candidate shows its split and its worth", vals[2] === "2 of 2 · worth 1" && vals[0] === "0 of 2 · nobody", JSON.stringify(vals));
+    { const F = await m.evaluate(() => { const q = (s) => document.querySelector(s); const b = (k, i) => q(`#v-awards [data-aw="${k}"][data-awi="${i}"]`);
+        return { carr: b("heis", 3).className, carrTag: b("heis", 3).textContent, smith: b("heis", 0).textContent, val3: b("heis", 3).querySelector(".awv").textContent,
+          heisHead: [...document.querySelectorAll("#v-awards .awnom")][0].textContent, coachHead: [...document.querySelectorAll("#v-awards .awnom")][5].textContent,
+          coachOut: document.querySelectorAll('#v-awards [data-aw="coach"].out').length, outs: document.querySelectorAll("#v-awards .awc.out").length,
+          head: (q("#v-awards .awrh") || {}).textContent, ths: [...document.querySelectorAll("#v-awards .bwt th")].map((x) => x.textContent).join(),
+          rows: [...document.querySelectorAll("#v-awards .bwt tbody tr")].map((r) => [...r.cells].map((c) => c.textContent).join("|")), ticket: q("#v-awards .awcount").textContent }; });
+      check("after the lock a name cut from the finalists is grayed out with a Not a finalist tag; finalists get a chip", /\bout\b/.test(F.carr) && /Not a finalist/.test(F.carrTag) && /Finalist/.test(F.smith) && !/Not a finalist/.test(F.smith) && /· out$/.test(F.val3) && /The finalists · 4 of 10 still alive/.test(F.heisHead), JSON.stringify(F));
+      check("Coach of the Year names no finalists, so no coach is out", F.coachOut === 0 && /no finalists named/.test(F.coachHead) && F.outs === 6 + 7 + 7 + 7 + 8, JSON.stringify([F.coachHead, F.outs]));
+      check("before any winner the standings show Who's still alive with Alive and Max, the Computer unranked with its dead Doak Walker pick", /Who's still alive/.test(F.head) && F.ths === "#,Picker,Alive,Max,TB" && F.rows.length === 3 && F.rows.every((r) => /\|2of 6\|2\|/.test(r) || /Computer/.test(r)) && /^—\|🤖 The Computerall top picks\|5of 6\|2\|—$/.test(F.rows[2]), JSON.stringify(F.rows));
+      if (process.env.SHOT) await m.locator("#v-awards").screenshot({ path: process.env.SHOT + "/aw-alive.png" });
+      check("the ticket tells you how many of your picks are still alive and your best case", /Your picks: 2 of 6 still alive\. Best case 2 pts\./.test(F.ticket), F.ticket); }
+    { const D = await m.evaluate(() => { const S = window.tpRecap.state, A = S.awards; A.mine = { ...A.mine, rb: "Jahiem White" }; if (A.picks && A.picks[S.uid]) A.picks[S.uid] = { ...A.picks[S.uid], rb: "Jahiem White" }; window.tpRecap.render();
+        const b = document.querySelector('#v-awards [data-aw="rb"][data-awi="0"]'); return { cls: b.className, you: [...document.querySelectorAll("#v-awards .awyou")].map((x) => x.className + ":" + x.textContent).find((t) => /Jahiem/.test(t)) || "", ticket: document.querySelector("#v-awards .awcount").textContent }; });
+      if (process.env.SHOT) { await m.evaluate(() => document.documentElement.setAttribute("data-theme", "dark")); await m.locator("#v-awards").screenshot({ path: process.env.SHOT + "/aw-dead.png" }); await m.evaluate(() => document.documentElement.removeAttribute("data-theme")); }
+      check("your pick on a cut name shows gray and struck through with Your pick is out, and it counts as dead", /\bon\b/.test(D.cls) && /\bout\b/.test(D.cls) && /dead:Your pick is out: Jahiem White is not a finalist/.test(D.you) && /Your picks: 2 of 6 still alive/.test(D.ticket), JSON.stringify(D)); }
+    await re(m);
     await m.evaluate(() => { location.hash = "#picks"; }); await m.waitForTimeout(150);
     check("at the lock the tab dot and the Picks banner both go", !(await m.evaluate(() => document.querySelector("#awTab").classList.contains("hot"))) && (await m.locator("#v-picks .awban").count()) === 0);
     await m.evaluate(() => (location.hash = "#awards")); await m.waitForTimeout(150);

@@ -441,6 +441,16 @@ nav.tabs a.hot::after{content:"";display:inline-block;width:8px;height:8px;borde
 #v-awards .awc.win{border:2px solid #ffe08a;box-shadow:0 0 14px rgba(255,214,90,.6);background:linear-gradient(180deg,#3a2c05,#1b1b1b)}
 #v-awards .awc.on.win{background:linear-gradient(135deg,#fff2b8,#f2c230)}
 #v-awards .awc.miss{opacity:.45}
+#v-awards .awc.out{opacity:.42;border-style:dashed;border-color:#3a3a3a;background:#141414}
+#v-awards .awc.out .awn{text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:#8a8a8a}
+#v-awards .awc.out.on{opacity:.8;background:#2b2b2b;border:1px dashed #9a9a9a;color:#d8d8d8;box-shadow:none}
+#v-awards .awc.out.on small,#v-awards .awc.out.on .awv{color:#a8a8a8}
+#v-awards .awfin{display:inline-block;margin:1px 0 2px;padding:0 6px;border:1px solid #c9a227;border-radius:999px;font-size:.6rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#f2c230;line-height:1.5}
+#v-awards .awc.on .awfin{border-color:#3d2f00;color:#3d2f00}
+#v-awards .awfin.out{border-color:#6a6a6a;color:#9a9a9a}
+#v-awards .awc.on .awfin.out{border-color:#bdbdbd;color:#e0e0e0}
+#v-awards .awyou.dead{color:#a8a8a8;font-style:italic}
+#v-awards tr.awgone td{opacity:.5}
 #v-awards .awyou{color:#f2c230}#v-awards .awset{color:#f5ecd0}#v-awards .awtb .note{color:#c8b47a}
 #v-awards .awtb .awset input{background:#1b1b1b;color:#f2c230;border:1px solid #c9a227;border-radius:6px;padding:0 10px;font-family:var(--cond);font-weight:700;font-size:1.1rem}
 #v-awards .awrh{color:#a77d16}
@@ -1155,6 +1165,7 @@ svg.trend .dot{fill:var(--flag);stroke:var(--ink);stroke-width:1}
         <li>A right pick is worth the number of pickers who picked that award divided by the number who took that winner, so a lone right call is worth the most. A wrong or blank pick is 0. Most points wins.</li>
         <li>Tiebreaker: the closest guess of the Heisman winner's total points. A blank guess counts as 0. Exact ties share.</li>
         <li>Winners: five awards on The Home Depot College Football Awards, Friday, December 11, 6 to 8 PM CT on ESPN. The Heisman on the Heisman Trophy presentation, Saturday, December 12, 6 PM CT on ABC.</li>
+        <li>Finalists: a player cut from the finalists on November 24 can no longer win, so a pick on him pays 0. The Award Watch tab grays him out. Coach of the Year names no finalists.</li>
         <li>The winner gets an Award Watch win on their career stats. No season points.</li>
         <li>The Computer takes the top pick for every award. It plays unranked and cannot win.</li>
       </ul></details>
@@ -1996,9 +2007,19 @@ function awField(){const A=AWD();if(!A)return [];const src=A.picks||(Object.keys
   return Object.entries(src).filter(([pid])=>!removed().includes(pid)).map(([pid,o])=>({id:pid,name:nm(pid),p:awPicksOf(o),tb:Number.isInteger(o&&o.tb)?o.tb:null}))}
 function awSplit(P,k,n){const c=Array(n).fill(0);let in_=0;for(const x of P){if(Number.isInteger(x.p[k])){c[x.p[k]]++;in_++}}return {c,in_}}
 const awVal=(S,i)=>S.c[i]?Math.round(S.in_/S.c[i]*10)/10:null;
-function awScore(P,R){return P.map(x=>{let pts=0,hits=0;for(const a of AW_LIST_()){if(!(a.k in R))continue;const S=awSplit(P,a.k,a.c.length),w=R[a.k];if(x.p[a.k]===w){pts+=awVal(S,w);hits++}}const ans=AWD()&&AWD().tbAns;return {...x,pts:Math.round(pts*10)/10,hits,miss:Number.isInteger(ans)?Math.abs((x.tb||0)-ans):null}})}
+/* Finalists (Dec 10, Benton): a.f lists them; a name not in it can no longer win. No a.f (Coach of the Year) = nobody out. */
+const awHasF=a=>Array.isArray(a.f)&&a.f.length>0;
+const awOut=(a,i)=>awHasF(a)&&!a.f.includes(a.c[i][0]);
+/* One sheet: points so far, right picks, picks still alive (a hit, or no winner yet and not cut), and Max:
+   points plus what each live pick pays if it wins. Values come from the whole field P. */
+function awScoreOne(x,P,R){let pts=0,hits=0,alive=0,max=0;for(const a of AW_LIST_()){const S=awSplit(P,a.k,a.c.length),m=x.p[a.k];
+    if(a.k in R){if(m===R[a.k]){const v=awVal(S,m);pts+=v;max+=v;hits++;alive++}}
+    else if(Number.isInteger(m)&&!awOut(a,m)){alive++;max+=awVal(S,m)||0}}
+  const ans=AWD()&&AWD().tbAns;return {...x,pts:Math.round(pts*10)/10,max:Math.round(max*10)/10,hits,alive,miss:Number.isInteger(ans)?Math.abs((x.tb||0)-ans):null}}
+function awScore(P,R){return P.map(x=>awScoreOne(x,P,R))}
 /* Rank: points, then the smaller tiebreaker miss once the Heisman points are in. Exact ties share. */
-function awRank(Sc){Sc.sort((x,y)=>y.pts-x.pts||(x.miss??0)-(y.miss??0)||y.hits-x.hits);let rk=0,pk=null;for(let i=0;i<Sc.length;i++){const k=Sc[i].pts+"|"+(Sc[i].miss??"");if(k!==pk){rk=i+1;pk=k}Sc[i].rk=rk}return Sc}
+/* Max breaks ties on points until every winner is in (it equals points once final), like the bracket. */
+function awRank(Sc){Sc.sort((x,y)=>y.pts-x.pts||(y.max??0)-(x.max??0)||(x.miss??0)-(y.miss??0)||y.hits-x.hits);let rk=0,pk=null;for(let i=0;i<Sc.length;i++){const k=Sc[i].pts+"|"+(Sc[i].max??"")+"|"+(Sc[i].miss??"");if(k!==pk){rk=i+1;pk=k}Sc[i].rk=rk}return Sc}
 /* Banner at the very top of Picks (Benton, Nov 18): links to the Award Watch tab for the whole contest.
    Open only: how many you have picked and the lock. Gone once it locks (Benton, Nov 26: the Award Watch tab is enough after the lock). */
 function awBanner(){const A=AWD();if(!A||!awOpen())return "";const L=A.list.length,lk=esc(kick(A.lock));
@@ -2030,6 +2051,7 @@ function awShow(A){const lk=Date.parse(A.lock),now=Date.now(),Y=new Date(lk).get
 function renderAW(){const el=$("#v-awards"),A=AWD();if(!A){el.innerHTML="";return}
   if(A.list.every(a=>(A.res||{})[a.k])){try{localStorage.setItem("tp-aw-final-"+state.uid,"1")}catch(e){}}
   const L=A.list,d=awState(),pre=awOpen(),R=awRes(),P=pre?[]:awField(),nRes=Object.keys(R).length,fin=nRes===L.length;
+  const MEx=P.find(x=>x.id===state.uid),ME=MEx?awScoreOne(MEx,P,R):null;
   let h=`<div class="awhero"><div class="awbulbs" aria-hidden="true"></div><div class="awplate">
       <div class="awkick">College football presents</div>${AW_TROPHY}
       <h2 class="awh1">Award Watch</h2>
@@ -2039,22 +2061,27 @@ function renderAW(){const el=$("#v-awards"),A=AWD();if(!A){el.innerHTML="";retur
       <p class="awfine">No season points. The winner gets an Award Watch win in Career wins. 2026 is free; starting in 2027 the winner also gets 1% of the pot.</p>
     </div><div class="awbulbs" aria-hidden="true"></div></div>`;
   h+=awShow(A)+awWatch();
-  h+=`<div class="awticket"><span class="awadmit" aria-hidden="true">Admit<br>one</span><p class="awcount">${pre?`${awCount()} of ${L.length} awards picked. ${A.n} picker${A.n===1?"":"s"} in so far. Picks save as you tap.`:`${P.length} picker${P.length===1?"":"s"} in. ${nRes?`${nRes} of ${L.length} winners in.`:`Winners come in ${awDay(AW_TV.show)} and ${awDay(AW_TV.heis)}.`}`}</p></div>`;
+  h+=`<div class="awticket"><span class="awadmit" aria-hidden="true">Admit<br>one</span><p class="awcount">${pre?`${awCount()} of ${L.length} awards picked. ${A.n} picker${A.n===1?"":"s"} in so far. Picks save as you tap.`:`${P.length} picker${P.length===1?"":"s"} in. ${nRes?`${nRes} of ${L.length} winners in.`:`Winners come in ${awDay(AW_TV.show)} and ${awDay(AW_TV.heis)}.`}${ME&&!fin?` Your picks: ${ME.alive} of ${L.length} still alive. Best case ${ME.max} pts.`:""}`}</p></div>`;
   if(state.isOwner&&pre&&A.entered){const E=Object.entries(A.entered);h+=`<div class="game awadm"><b>Commish: who is in</b><span>${E.length?E.map(([p,c])=>`${esc(nm(p))} (${c}${(A.tbIn||[]).includes(p)?", TB":""})`).join(", "):"Nobody yet."}</span></div>`}
   L.forEach((a,ai)=>{const S=awSplit(P,a.k,a.c.length),mine=d[a.k],w=a.k in R?R[a.k]:null;
     h+=`<div class="game awcard"><div class="awcat">Category ${ai+1} of ${L.length}</div><div class="awhead"><span class="awe" aria-hidden="true">${a.e}</span><div><b>${esc(a.n)}</b><small>${esc(a.what)} · ${esc(a.when)}</small></div></div>
-      <div class="awnom">${w!=null?"And the winner is…":"The nominees"}</div>
+      <div class="awnom">${w!=null?"And the winner is…":awHasF(a)?`The finalists · ${a.f.length} of ${a.c.length} still alive`:"The nominees · no finalists named, all still alive"}</div>
       <div class="awcs" role="radiogroup" aria-label="${esc(a.n)}">${a.c.map(([nm_,pos,tm],i)=>{const v=awVal(S,i),on=mine===i,win=w===i;
         const sub=[pos,tm].filter(Boolean).join(", ")+(i===0?" · top pick":"");
-        const tag=pre?"":`<span class="awv">${S.c[i]} of ${S.in_}${v!=null?` · worth ${v}`:" · nobody"}</span>`;
-        return `<button type="button" class="awc${on?" on":""}${win?" win":""}${w!=null&&on&&!win?" miss":""}" role="radio" aria-checked="${on}" data-aw="${a.k}" data-awi="${i}" ${pre?"":"disabled"}><span class="awn">${win?"🏆 ":""}${esc(nm_)}</span>${sub?`<small>${esc(sub)}</small>`:""}${tag}</button>`}).join("")}</div>
-      ${!pre&&Number.isInteger(mine)?`<p class="awyou">${w!=null?(mine===w?`You got it: +${awVal(S,w)}`:"Missed: 0"):`If ${esc(a.c[mine][0])} wins: +${awVal(S,mine)}`}</p>`:""}
-      ${state.isOwner&&!pre?`<label class="awset">Winner <select data-awset="${a.k}"><option value="">Not in yet</option>${a.c.map(c=>`<option${w!=null&&a.c[w][0]===c[0]?" selected":""}>${esc(c[0])}</option>`).join("")}</select></label>`:""}</div>`});
+        const out=!pre&&w==null&&awOut(a,i),fl=!pre&&w==null&&awHasF(a)&&!out;
+        const tag=pre?"":`<span class="awv">${S.c[i]} of ${S.in_}${out?" · out":v!=null?` · worth ${v}`:" · nobody"}</span>`;
+        return `<button type="button" class="awc${on?" on":""}${win?" win":""}${w!=null&&on&&!win?" miss":""}${out?" out":""}" role="radio" aria-checked="${on}" data-aw="${a.k}" data-awi="${i}" ${pre?"":"disabled"}${out?` aria-label="${esc(nm_)}, not a finalist"`:""}><span class="awn">${win?"🏆 ":""}${esc(nm_)}</span>${fl?`<span class="awfin">Finalist</span>`:out?`<span class="awfin out">Not a finalist</span>`:""}${sub?`<small>${esc(sub)}</small>`:""}${tag}</button>`}).join("")}</div>
+      ${!pre&&Number.isInteger(mine)?(w==null&&awOut(a,mine)?`<p class="awyou dead">Your pick is out: ${esc(a.c[mine][0])} is not a finalist. 0 here.</p>`:`<p class="awyou">${w!=null?(mine===w?`You got it: +${awVal(S,w)}`:"Missed: 0"):`If ${esc(a.c[mine][0])} wins: +${awVal(S,mine)}`}</p>`):""}
+      ${state.isOwner&&!pre?`<label class="awset">Winner <select data-awset="${a.k}"><option value="">Not in yet</option>${a.c.map((c,ci)=>`<option value="${esc(c[0])}"${w!=null&&a.c[w][0]===c[0]?" selected":""}>${esc(c[0])}${awOut(a,ci)?" (not a finalist)":""}</option>`).join("")}</select></label>`:""}</div>`});
   h+=awTbCard(A,pre);
-  if(!pre&&nRes&&P.length){const Sc=awRank(awScore(P,R)),ans=A.tbAns;
-    const robo=L.reduce((t,a)=>t+(R[a.k]===0?awVal(awSplit(P,a.k,a.c.length),0):0),0);
-    h+=`<h3 class="rh awrh">🏆 ${fin?"Final standings":"Standings so far"}</h3><table class="bwt"><thead><tr><th>#</th><th>Picker</th><th class="n">Right</th><th class="n">Pts</th><th class="n">TB</th></tr></thead><tbody>${Sc.map(r=>`<tr class="${r.id===state.uid?"me":""}"><td>${r.rk}</td><td>${esc(r.name)}</td><td class="n">${r.hits}</td><td class="n">${r.pts}</td><td class="n">${r.tb==null?"—":r.tb.toLocaleString("en-US")}${r.miss!=null?`<small class="awoff">${r.miss.toLocaleString("en-US")} off</small>`:""}</td></tr>`).join("")}
-      <tr><td>—</td><td>🤖 The Computer<small class="awoff">all top picks</small></td><td class="n">${L.filter(a=>R[a.k]===0).length}</td><td class="n">${Math.round(robo*10)/10}</td><td class="n">—</td></tr></tbody></table>
+  if(!pre&&P.length){const Sc=awRank(awScore(P,R)),ans=A.tbAns;
+    /* Before any winner: Alive and Max (best case). Then Right, Pts, Max. Final: Right and Pts. */
+    const ROBO=awScoreOne({p:Object.fromEntries(L.map(a=>[a.k,0]))},P,R);
+    const cols=nRes?(fin?["Right","Pts"]:["Right","Pts","Max"]):["Alive","Max"];
+    const cell=(r,c)=>c==="Right"?r.hits:c==="Pts"?r.pts:c==="Max"?`<b>${r.max}</b>`:`${r.alive}<small class="awoff">of ${L.length}</small>`;
+    h+=`<h3 class="rh awrh">${nRes?`🏆 ${fin?"Final standings":"Standings so far"}`:"📊 Who's still alive"}</h3><table class="bwt"><thead><tr><th>#</th><th>Picker</th>${cols.map(c=>`<th class="n">${c}</th>`).join("")}<th class="n">TB</th></tr></thead><tbody>${Sc.map(r=>`<tr class="${r.id===state.uid?"me":""}${!fin&&r.alive===0?" awgone":""}"><td>${r.rk}</td><td>${esc(r.name)}</td>${cols.map(c=>`<td class="n">${cell(r,c)}</td>`).join("")}<td class="n">${r.tb==null?"—":r.tb.toLocaleString("en-US")}${r.miss!=null?`<small class="awoff">${r.miss.toLocaleString("en-US")} off</small>`:""}</td></tr>`).join("")}
+      <tr><td>—</td><td>🤖 The Computer<small class="awoff">all top picks</small></td>${cols.map(c=>`<td class="n">${cell(ROBO,c)}</td>`).join("")}<td class="n">—</td></tr></tbody></table>
+      ${fin?"":`<p class="note">Max is the best case: points so far plus what each live pick pays if it wins. Ranked by points, then Max. A pick cut from the finalists is out and pays 0.</p>`}
       <p class="note">${Number.isInteger(ans)?`Tiebreaker: the Heisman winner had ${ans.toLocaleString("en-US")} points. A blank guess counts as 0.`:`The tiebreaker counts once the Heisman points are in, ${awDay(AW_TV.heis)}.`} Exact ties share.</p>`}
   h+=`<div class="rulesbox awrules"><h3 class="rh">📜 Program notes: how it works</h3><ul>
       <li>Pick one winner for each of the ${L.length} awards before the lock. Tap again to clear a pick. You can change picks until the lock.</li>
@@ -2062,7 +2089,7 @@ function renderAW(){const el=$("#v-awards"),A=AWD();if(!A){el.innerHTML="";retur
       <li>A wrong or blank pick is 0. Most points wins.</li>
       <li>Tiebreaker: guess the Heisman winner's total points. Voters rank three players: 3 points for 1st, 2 for 2nd, 1 for 3rd, from about 930 ballots. The 2025 winner, Fernando Mendoza, had 2,362. Closest guess wins the tie; a blank counts as 0. Exact ties share.</li>
       <li>No season points. The winner, or everyone tied for 1st after the tiebreaker, gets an Award Watch win in Career wins. 2026 is free, like everything else. Starting in 2027 the winner also gets 1% of the pot.</li>
-      <li>Values show after the lock, so nobody can chase the room. A player cut from the finalists on Nov 24 can no longer win.</li>
+      <li>Values show after the lock, so nobody can chase the room. A player cut from the finalists on Nov 24 can no longer win: he shows grayed out and struck through, and a pick on him pays 0. Coach of the Year names no finalists, so every coach is still alive until the show.</li>
       <li>The Computer takes the top pick every time (the betting favorite for the Heisman). It plays unranked and cannot win.</li></ul></div>
     <div class="awcarpet"><span class="awrope" aria-hidden="true"></span><p>🎤 The envelope, please.</p><p class="awcs2">${esc(AW_TV.show.short)} · ${esc(awTvLine(AW_TV.show))}</p><p class="awcs2">${esc(AW_TV.heis.short)} · ${esc(awTvLine(AW_TV.heis))}</p><span class="awrope" aria-hidden="true"></span></div>
     ${info("awproto",`Each list is the projected top 10 as of Nov 18, most likely first. Sources: the semifinalist lists (Bednarik Nov 10, Biletnikoff Nov 16, Davey O'Brien and Doak Walker Nov 17), Heisman prediction markets and sportsbooks (Nov 15 to 17), Coach of the Year coverage, and season stats. Show times: ESPN's Nov 24 finalists release (The Home Depot College Football Awards, Fri Dec 11, 7 to 9 PM ET on ESPN) and NCAA.com, Dec 7 (Heisman, Sat Dec 12, 7 PM ET on ABC). Earlier releases from August said Dec 10. Leonard Moore (CB, Notre Dame) was added to the Bednarik list Dec 10: he is a finalist who was not in the Nov 18 top 10, so nobody picked him.`)}`;
@@ -2314,6 +2341,11 @@ function gmAt(ms,off,hh,mm){const p=gmCtP(ms);let t=Date.UTC(p.y,p.m-1,p.d+off,h
 const gmDayKey=ms=>new Date(ms).toLocaleDateString("en-CA",{timeZone:TZ});
 /* Postseason standings Sundays (Dec 8, Benton's calendar): each Sunday through the last bowl, then the Sunday after the
    semifinals. The postseason final card posts the day after the title game. Update both lists for 2027. */
+/* Award Watch row for the Army-Navy last call (Dec 10, Benton): the awards show time and how many pickers have every pick alive.
+   Only after the Award Watch lock and before the show ends. */
+function gmAwTonight(W){if(!W||awOpen()||NOW()>=Date.parse(AW_TV.show.end))return "";const P=awField();if(!P.length)return "";const R=awRes();
+  const all=P.filter(x=>awScoreOne(x,P,R).alive===W.list.length).length;const day=awDay(AW_TV.show)===new Date(NOW()).toLocaleDateString("en-US",{timeZone:TZ,weekday:"short",month:"short",day:"numeric"})?"Tonight":awDay(AW_TV.show).replace(",","");
+  return `${day}, ${awHr(AW_TV.show.at)} CT on ESPN. ${all?`${all} of ${P.length} pickers still have every pick alive.`:`Nobody has every pick alive. ${P.length} pickers in.`}`}
 /* Award Watch results nights: GroupMe posts 30 minutes after each show ends (see AW_TV). */
 const GM_AW={show:gmAt(Date.parse(AW_TV.show.end),0,20,30),heis:gmAt(Date.parse(AW_TV.heis.at),0,20,30)};
 const GM_PS=["2026-12-20","2026-12-27","2027-01-03","2027-01-17"];
@@ -2439,6 +2471,7 @@ function gmModel(it){
       row("📝","In so far",`${A.n} of ${act.length} pickers. ${left>0?`${left} still out.`:"Everyone is in!"}`,"gold");
       row("🏆","How to win",how,"purple");
       row("📺","Kickoff",`${kickT} on CBS.`,"blue");
+      {const W=AWD(),aw=gmAwTonight(W);if(aw)row("🏆","Award Watch",aw,"gold")}
       M.foot="Army-Navy tab in the app 👉";return M}
     const P=Object.entries(A.picks||{}).filter(([p])=>!removed().includes(p)).map(([,d])=>d);
     if(it.kind==="anl"){const army=P.filter(d=>d.fa>d.fn).length,avg=k=>P.length?Math.round(P.reduce((x,d)=>x+d[k],0)/P.length):0;
@@ -2868,6 +2901,9 @@ function rookiePanel(){if(!isRookie())return "";const w=curWeek(),wid=currentWee
 function offSeason(){const s=state.config&&state.config.season,w=curWeek();if(!s||!seasonOver(s))return false;return !w||w.status==="final"}
 function offCcWid(){const s=state.config&&state.config.season;return Object.keys(state.weeks).filter(k=>{const w=state.weeks[k];return w.confChamp&&w.status==="final"&&String(w.season)===String(s)}).sort().pop()||null}
 /* One row per postseason contest, sorted by lock. Each says where you stand and links to its tab. */
+/* " 4 of 6 picks still alive. Best case 7.5 pts." for the signed in picker, after the lock and before every winner is in. */
+function awAliveTxt(){const A=AWD();if(!A||awOpen())return "";const R=awRes();if(Object.keys(R).length===A.list.length)return "";
+  const P=awField(),x=P.find(y=>y.id===state.uid);if(!x)return "";const r=awScoreOne(x,P,R);return ` ${r.alive} of ${A.list.length} picks still alive. Best case ${r.max} pts.`}
 function offContests(){const out=[],t=NOW();
   const A=AND();if(A){const open=anOpen(),ch=(A.champs||{})[A.season]||[];
     out.push({lock:A.lock,ic:"⚓",name:"Army-Navy",href:"#armynavy",hot:open&&!anDone(),
@@ -2883,7 +2919,7 @@ function offContests(){const out=[],t=NOW();
       text:open?(bkDone()?`You're in. Change it until ${kickD(K.lock)}.`:`Pick all 11 games and the title game total. ${n?`${n} of 11 picked. `:""}Locks ${kickD(K.lock)}.`):ch.length?`${ch.length>1?"Co-winners":"Winner"}: ${gmAnd(ch)}.`:"Locked. Results go in after each game. Title game Mon, Jan 25."})}
   const W=AWD();if(W){const ch=(W.champs||{})[W.season]||[],won=Object.keys(W.res||{}).length;
     out.push({lock:W.lock,ic:"🏆",name:"Award Watch",href:"#awards",hot:awOpen()&&!awDone(),
-      text:awOpen()?`Pick ${W.list.length} award winners. Locks ${kick(W.lock)}.`:ch.length?`${ch.length>1?"Co-winners":"Winner"}: ${gmAnd(ch)}.`:won?`${won} of ${W.list.length} winners in. The Heisman: ${awTvLine(AW_TV.heis)}.`:`Locked. Awards show ${awTvLine(AW_TV.show)}. Heisman ${awTvLine(AW_TV.heis)}.`})}
+      text:awOpen()?`Pick ${W.list.length} award winners. Locks ${kick(W.lock)}.`:ch.length?`${ch.length>1?"Co-winners":"Winner"}: ${gmAnd(ch)}.`:(won?`${won} of ${W.list.length} winners in. The Heisman: ${awTvLine(AW_TV.heis)}.`:`Locked. Awards show ${awTvLine(AW_TV.show)}. Heisman ${awTvLine(AW_TV.heis)}.`)+awAliveTxt()})}
   /* Fixed order, the same as the tab bar (Dec 8, Benton): Award Watch, Army-Navy, Bowl Pick 'Em, Playoff Bracket. */
   const ORD=["Award Watch","Army-Navy","Bowl Pick 'Em","Playoff Bracket"];
   return out.sort((a,b)=>ORD.indexOf(a.name)-ORD.indexOf(b.name))}
