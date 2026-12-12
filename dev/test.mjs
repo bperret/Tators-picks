@@ -2,6 +2,7 @@
 // Run: npm test   (needs Playwright, which this workspace has preinstalled)
 import { startServer } from "./server.mjs";
 import { createRequire } from "node:module";
+process.env.AW_NO_FILL = "1"; // Award Watch tests start with no winners (lib/awards.js AW_RES_FILL).
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 

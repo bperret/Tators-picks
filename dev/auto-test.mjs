@@ -13,6 +13,7 @@ import { espnSpPage, vsinPage, vsinHub } from "./ratings-fixture.mjs";
 import { SP_URL, VSIN_HUB, teamOf } from "../lib/ratings.js";
 import { BW_GAMES, cleanBowls, bowlScore, bowlChampions, bwTieId, bwBot, bowlsDue, bowlScoresJob, bowlCfg } from "../lib/bowls.js";
 
+process.env.AW_NO_FILL = "1"; // Award Watch tests start with no winners (lib/awards.js AW_RES_FILL).
 const pg = new PGlite();
 setTestDb(async (t, p) => (await pg.query(t, p)).rows);
 process.env.CRON_SECRET = "test-secret-test-secret";
