@@ -2538,7 +2538,7 @@ function gmModel(it){
     for(const [ic,n,X] of lst){const ch=X&&((X.champs||{})[X.season]||[]);if(ch&&ch.length)row(ic,n,gmAnd(ch),"blue")}
     M.foot="See you in August 👉";return M}
   if(it.kind==="awa"||it.kind==="awf"){const A=AWD(),R=A.res||{},P=awField(),Sc=awRank(awScore(P,awRes())),strip=x=>String(x).replace(/\.$/,"");
-    const cnt=(k,w)=>P.filter(x=>{const a=A.list.find(z=>z.k===k);return a&&x.p[k]===a.c.indexOf(w)}).length;
+    const cnt=(k,w)=>P.filter(x=>{const a=A.list.find(z=>z.k===k);return a&&x.p[k]===awIdx(a,w)}).length;
     const top=Sc.filter(x=>x.rk<=3).slice(0,5).map(x=>`${x.rk}. ${strip(x.name)}: ${x.pts} pts`).join("\n");
     const heis=A.list.find(a=>/heis/.test(a.k));
     if(it.kind==="awa"){const won=A.list.filter(a=>R[a.k]&&a!==heis);
