@@ -162,7 +162,7 @@ Build order across the tracker. Item details are below; this only sets the order
 4. Postseason: shipped Dec 8: 3 (Bowl Pick 'em, 1.72, lock Tue Dec 15 4:15 PM CT) with 47's Bowl part. Shipped Dec 6: 2 (CFP bracket, 1.69, lock Fri Dec 18 6:45 PM CT) and 31 (Army-Navy, 1.70, lock Sat Dec 12 1:45 PM CT). 55 (Awards Night) thrown out Dec 9.
 5. Lower priority, any time: 47's scoreboard, backtest, and retune parts.
 6. 2027 preseason (before the August opener): the 2027 format change (Dec 12), 69 (Recruiter badge), 67 (The Picker title), 60 (Report to camp) with 68 (optional tutorial), 59 (Letterman years), 33 and 34 (badge list), 4 (Survivor runs), 44 (quarters), 58 (Ring of Honor, bottom of the list).
-7. Not scheduled: 21 (investigate), 19, 20, 30 (shape later), back burner.
+7. Not scheduled: 21 (investigate), 30 (shape later), back burner. After the 2026 postseason: 19 (season recap and Record Book).
 
 ### This season and postseason (target, not started)
 47. Smarter the Computer, still to do (the rest shipped Nov 6, see Architecture):
@@ -178,10 +178,11 @@ Not tracker items: a second scheduler beside GitHub Actions (review item A4; Ben
 ### Next season (2027)
 2027 format change (Benton, Dec 12). The CFP goes to 24 teams in 2027 (CFP announcement Nov 9; ESPN FAQ). Power 4 conference title games end, so Conference Champion Week ends. Regular season: Sat Aug 28 to Sat Nov 27, 2027, 14 Saturdays. Army-Navy and the Heisman Dec 4. CFP: first round Dec 9 to 11, second round Dec 16 to 18, quarterfinals Dec 31 and Jan 1, semifinals Jan 13 and 14, title game Jan 24, 2028. Seeds 1 to 8 get a bye. Selection Day not announced.
 - Decided (Benton, Dec 12): 14 slates, Aug 28 included. Quarters 3, 4, 3, 4: 1st Aug 28 to Sep 11; 2nd Sep 18 to Oct 9; 3rd Oct 16 to Oct 30; 4th Nov 6 to Nov 27. Survivor runs use the same four windows.
-- Rivalry Week (Nov 27) replaces Conference Champion Week as the finale and the last week of the 4th Quarter. It never drops. It pays 2%, double a weekly prize. Its winner gets a unique badge, crossed swords. It is on the Ring of Honor (58). The belt ends and the season champion is crowned after it.
-- Crossed swords build note: ⚔️ is USC's team emoji (`TEAMS`) and a profile icon choice, so the badge needs a drawn SVG glyph in the `BELT` style, not the emoji, to read apart from USC.
+- Rivalry Week (Nov 27) replaces Conference Champion Week as the finale and the last week of the 4th Quarter. It never drops. It pays 2%, double a weekly prize. Its winner gets a unique badge. It is on the Ring of Honor (58). The belt ends and the season champion is crowned after it.
+- Rivalry Week badge (Dec 12): crossed swords is out. ⚔️ stays USC's team emoji (Benton: keep USC as is). The badge should say hatred. Free in the app (Dec 12 check): 💢 anger symbol (lean: reads clearly at 16 px), 🩸 (pairs with a "Bad Blood" name), 🤬, 😡, 🔪, 💥, 🤜. Taken: 👿 (rival notice), 😤, 🔥 (hot hand), 💀 and ☠️ (Survivor), 🥊 (Jacksonville State), 🐍. To settle: the mark and the name. Draw it as an SVG glyph in the `BELT` style.
 - 2027 payouts (Benton, Dec 12): season 30 / 10 / 5, weekly 1% x 13, Rivalry Week 2%, Army-Navy 1%, Award Watch 1%, Survivor 3.75% x 4 runs, Bowl Pick 'Em 2% (winner only), CFP bracket 14 / 7. Total 100%. Replaces Conference Champion Week 5%, Bowl 5%, CFP 10 / 5. Rules page and calculator still show the old plan; update them with the 2027 build.
-- Still to settle: whether a Rivalry Week win also counts as a weekly win (lean: its own stat, like Conference Champion Week); Rivalry Week slate days (Friday plus Saturday, or Saturday only); bracket format for 24 teams (lean: one full bracket, scored 1, 2, 4, 8, 16, lock before the Dec 9 first round); Award Watch lock (lean: before Rivalry Week); Bowl Pick 'Em game count once 2027 bowls are known.
+- Dates set later (Benton, Dec 12): every 2027 date waits for next year's published schedules, including the Award Watch lock, the bracket lock, Army-Navy, Bowl Pick 'Em, and Selection Day. Settle them in the 2027 preseason; do not settle them now.
+- Still to settle: whether a Rivalry Week win also counts as a weekly win (lean: its own stat, like Conference Champion Week); Rivalry Week slate days (Friday plus Saturday, or Saturday only); bracket format for 24 teams (lean: one full bracket, scored 1, 2, 4, 8, 16, lock before the Dec 9 first round); Bowl Pick 'Em game count once 2027 bowls are known.
 - Code keyed to Conference Champion Week to move to a finale week flag: `confChampSats`, `isConfChampSat`, `ccSlate`, `seasonOver`, `champOf`, drop worst week, the GroupMe day slot, Iron Man. `lib/bracket.js` is built for 12 teams. Remove the coded 2026 award winners (`AW_RES_FILL`) before 2027.
 4. Survivor: ATS, fixed runs. Decided: Survivor stays against the spread in 2026 and 2027. Replaces the two skulls idea, which is dropped.
    - Conference lock stays for 2027 (Benton, Dec 9: "a good rule"). Picking a team burns its conference for the rest of the run; used conferences reset each run. Same rules as 2026 Run 2 (see Architecture, Conference lock).
@@ -237,7 +238,7 @@ Build note for 33 and 34: one saved badge list per picker, drawn by one helper, 
    - To settle: the visual, where it shows (Standings, Survivor, the header), and the final glyph.
 58. Ring of Honor. Approved for 2027, bottom of the list. Changed Dec 9 (Benton): not a tab and not banners. One card at the bottom of Standings, after the season sections and before the Around the league tiles, in its own color so it reads apart from the season cards. Every other Standings card covers this season only; the Ring of Honor covers every season.
    - Starts with the 2026 champion ("The Picker, 2026").
-   - Accolades (Benton, Dec 9; Dec 12: Rivalry Week champions added, 2026 Conference Champion Week champion kept; the 2026 Rivalry Week winner, the weekly winner of the Sat Nov 28, 2026 week, also goes on retroactively with the crossed swords mark, Benton, Dec 12. Read that week's winner from the saved week, ties share, so no name is hard coded): Season champions, Conference Champion Week champions (2026), Rivalry Week champions, Bowl Pick 'Em champions, Playoff Bracket champions. Not on it: quarters, Survivor, Iron Man.
+   - Accolades (Benton, Dec 9; Dec 12: Rivalry Week champions added, 2026 Conference Champion Week champion kept; the 2026 Rivalry Week winner, the weekly winner of the Sat Nov 28, 2026 week (Week 13), also goes on retroactively with the Rivalry Week mark, Benton, Dec 12. Read that week's winner from the saved week, ties share, so no name is hard coded): Season champions, Conference Champion Week champions (2026), Rivalry Week champions, Bowl Pick 'Em champions, Playoff Bracket champions. Not on it: quarters, Survivor, Iron Man.
    - True champions only (Benton, Dec 9): no season 2nd or 3rd, no runners-up, no Army-Navy, no Award Watch.
    - Build it as a fixed list of these four contests in code, not a rule (no "5% or more of the pot" logic). Revisit the list whenever the payout structure changes or a contest is added or dropped; add that check to any such tracker item.
    - Look (Benton, Dec 9): gold card. It is a fold like the other Standings sections (`data-fold`, `foldify`), closed by default like every section but the season table. Keep its gold apart from the 1st place podium row (`.pod1`) so the two do not read as one.
@@ -263,7 +264,10 @@ Build note for 33 and 34: one saved badge list per picker, drawn by one helper, 
    - To settle: steps and length, whether the practice sheet reuses the real Picks cards, and how it overlaps the rookie panel (`rookiePanel` stays as the checklist on the first real sheet).
 Pay to play (Dec 9, Benton): people pay or do not play. No unpaid tier. Pickers must keep paying each year to keep their history, or they restart (the commissioner's Start over).
 69. Recruiter badge. Benton wants it (Dec 12): an incentive to bring new pickers in. First raised as finding M2 in the Nov 12 review (invite text in Add picker, record who referred each picker, recruiter mark), never tracked. Draft, to settle: cosmetic only, a cap mark with a count, credit when a recruit pays and makes a first real pick, the commissioner sets "recruited by" when creating the login, gold at 3 recruits, joins the one badge list (33, 34, 59), a Signing Day GroupMe card. Ship before 2027 signups.
-Buy-in amount for 2027 is not set.
+70. Public front page (Benton, Dec 12; finding M1 in the Nov 12 review). A page for people who are not pickers yet: what the league is and how it works (the weekly sheet, field goal, Survivor, contests, the Computer), so a picker can send a friend a link. Pairs with 69 (Recruiter). To settle: content, sample week or not, and where the login sits.
+71. Engagement page (Benton, Dec 12). The GroupMe tab becomes a commissioner engagement and comms page, separate from Commish; name to settle later. The Engagement panel moves there from Commish. Add three numbers to read each Sunday (finding M6): sheets in over active pickers, Recap reads, and pickers back from last week.
+Parked from the Nov 12 review (Benton, Dec 12: not now, keep on the list): "I'm in for 2027" count on the off-season Picks panel; invite text in Add picker (pairs with 69); the GroupMe extra cards under 35. Infrastructure, figure out later: one season config plus a new season checklist, no deploys from the Saturday lock to final, a message on a failed job, a deputy commissioner, a custom domain (Benton will probably buy one), splitting the page into modules, a data source layer, and a host move rehearsal. Navigation stays as is for now (may clean up later).
+Buy-in amount for 2027 is not set (not settling now, Benton, Dec 12).
 
 ### Engagement review (Nov 2): Benton's calls
 Design rule: this league is for people who care enough to check it without prompting. Changed Nov 11: the GroupMe group now gets hand posted announcements on the weekly rhythm (item 35); the bot is still for 2027. The app itself must not depend on outside prompting. Pickers who lose interest are allowed to drop off.
@@ -280,8 +284,7 @@ Separate task, to investigate:
      - Built Nov 21 (1.58): ESPN, then NCAA.com, then The Odds API (see Architecture, Backup score sources). Hand entry stays the last resort. Still open under 21: Vercel or Neon failure.
 
 Ideas to shape later, not approved:
-19. Your season recap replaces the Recap for everyone, personal to each picker. The league-wide stats move to a new area, maybe called the Record Book. Benton's idea, wording "maybe". To settle: how it fits with the current Recap, and when in the season it runs.
-20. For 2027, to review: add to home screen prompt, web push (not verified), and accomplishments. The 4 week fresh start idea is thrown out (Nov 6), replaced by item 44.
+19. Approved (Benton, Dec 12): build it after the 2026 postseason is completely done (after the Jan 24 title game and its champions card). Your season recap replaces the Recap for everyone, personal to each picker. The league-wide stats move to a new area, maybe called the Record Book. Benton's idea, wording "maybe". To settle: how it fits with the current Recap, and when in the season it runs.
 30. Page visit runs: after a clean Saturday with the switch on, consider a 5 minute gap and a daily cap of 160. ESPN publishes no limit, so the cap is a judgment call.
 Left out on purpose: a field goal animation, too much work for the gain.
 
@@ -289,6 +292,7 @@ Nov 6 review of another pick em app (Splash Sports): turned down a per picker ex
 Thrown out for 2026: 12 (group text kit). Replaced by item 35 for 2027.
 Thrown out Nov 11 (dopamine review): a shareable "My week" card for pickers (people post if they want to), and a preseason prediction settled at season end.
 Thrown out Dec 9 (Benton): 57 (week phase card; the current Picks layout works fine), 8 (ghost pickers, an unpaid tier; people pay or do not play, item 68 covers trying the app first) and 55 (Awards Night; champions are crowned along the way: weekly belt, Survivor skull, the season champion, and each contest's champions card. Its superlatives can go to item 19 if wanted).
+Thrown out Dec 12 (Benton): 20 (home screen prompt, web push, accomplishments; it is always a website), the NFL version (never), an off-season monthly GroupMe schedule, and a season end survey (both from the Nov 12 review).
 Thrown out: 5 (upkeep share). No share of buy-ins, so the whole pot pays out.
 Do not add: daily check ins, points currency, in-app chat, more contests this season beyond Army-Navy (item 31, Benton's call Nov 4). One exception: Award Watch (item 65, Benton, Nov 18; shipped Nov 18, 1.52; Nov 20: returns in 2027 with a 1% prize, a Heisman points tiebreaker, and an Award Watch wins career stat).
 
@@ -296,17 +300,6 @@ Do not add: daily check ins, points currency, in-app chat, more contests this se
 Benton will probably never do this.
 
 45. Picks grid toggle (Nov 6): after the lock, a toggle on Picks to see one row per picker with every pick as a green or red chip. The per game columns already show who took what, and What you need covers where you differ from the leader. Only if pickers ask.
-
-NFL version (not built; decided Oct 31):
-- A toggle at the top flips the whole site between Tator's College Picks and Tator's NFL Picks. Same tabs and navigation. One login (phone, PIN, profile look shared); everything else is fully separate per sport: weeks, picks, standings, Survivor, Teams, Pickers, log, snapshots, config, automation status. No combined views.
-- Slate: every game kicking off after the lock (Sunday and Monday games). Thursday, Friday, and Saturday games are left out. Lock: Sunday 6:00 a.m. CT, one lock per week like college.
-- Order: backwards, latest kickoff first (MNF at top, Sunday early games at the bottom).
-- Tiebreaker: total points in the last game of the week (latest kickoff, normally MNF). Two Monday games: the later kickoff. No Monday game (Week 18): the latest Sunday game. If that game is void, the next latest. Blank = 0.
-- Lines: same half-point rule as college. 1 point per correct pick, one 3 point field goal.
-- Survivor: straight up (SU), one team a week, no repeats. With SU, a Survivor pick against your own ATS pick is not a sure loss, so the conflict warning does not apply. The Computer's Survivor pick: biggest projected FPI win among unused teams.
-- Teams tab for NFL: standings (by division), Power (FPI and scoring), ATS. No polls, SP+, or r/CFB.
-- Build behind a toggle only the commissioner sees until NFL tests pass. College tests must pass at every push.
-- Undecided: move the NFL lock to Saturday 10:15 a.m. CT, one deadline for both sports.
 
 ## Open items
 - The four old Claude-artifact scheduled tasks are paused and stay paused at Benton's call (Nov 4). They only touched the retired page.
