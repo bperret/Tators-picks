@@ -12,7 +12,13 @@ The commissioner's legal team reviews the league's structure, buy-ins, and payou
 * `api/` holds five Vercel functions: `state`, `auth`, `picks`, `admin`, and `cron`.
 * Data lives in Neon Postgres. Tables are created on the first request.
 * The server clock enforces the lock. Any pick saved at or after a week's deadline is refused.
-* Award Watch (2026, just for fun): pick the winner of 6 national awards. `lib/awards.js` holds the list and the lock (Mon Nov 23, 10 PM CT). Picks save in `award_picks`; the commissioner enters winners on the Awards tab after the lock.
+* Postseason contests, each with its own tab and table, entered on its tab and scored on the server:
+  * Award Watch (`lib/awards.js`, `award_picks`): pick the winner of 6 national awards. The commissioner enters winners and the Heisman points after the lock.
+  * Army-Navy (`lib/armynavy.js`, `an_picks`): predict the halftime and final score, straight up. The commissioner enters both scores.
+  * Bowl Pick 'Em (`lib/bowls.js`, `bowl_picks`): 10 bowls against the spread with a field goal. The bowls job pulls finals from ESPN.
+  * Playoff Bracket (`lib/bracket.js`, `bracket_picks`): the full CFP bracket. The commissioner enters each winner.
+* Postseason rhythm, every season: a contest's tab shows from the day it opens through its results, then hides from pickers at 12 AM CT the Monday after its last game once its winner is in. The commissioner keeps every tab, and the off-season Picks page keeps each winner as the record.
+* 2026 is a free test season. The 2027 plan (24 team CFP, Rivalry Week finale, payouts, dates) is in the Idea tracker in `CLAUDE.md`.
 
 ## Setup
 
@@ -44,6 +50,7 @@ GitHub Actions (`.github/workflows/automation.yml`) calls `/api/cron` on a sched
 | Button only | SP+ from ESPN's SP+ story and VSiN power ratings from VSiN's weekly article | Update ratings |
 | Every run | Save lines before kickoff, add finished games to team ATS records, and catch up any late game the game log has but the scoreboard missed | Update ATS |
 | First run, then Sunday 9 a.m. | Fill the team game log for weeks 1 to now, then recheck the last two weeks | Fill game log |
+| Bowl season | Pull bowl finals from ESPN while a bowl kicked off 3.5 or more hours ago and has no result | Pull bowl scores, or enter a final, Void, or Clear on the bowl card |
 | Every run until done | Add lines and totals to logged games that lack them, from ESPN's per-game odds feed (100 games a run). Stops itself if the feed has no old lines. | Fill lines |
 
 Any failed job becomes a flag in the Automation panel with the manual fallback. The panel also flags a missing `CRON_SECRET` and a schedule that has not run for 12 hours. GitHub turns off scheduled workflows in a public repo after 60 days with no repo activity; the stale flag catches that.

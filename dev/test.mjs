@@ -734,6 +734,8 @@ try {
   // Picker stats on real data
   await m.evaluate(() => (location.hash = "#players")); await m.waitForTimeout(300);
   const ps = await m.textContent("#v-players");
+  { const mh = await m.evaluate(() => [window.tpHide.monAfter("2026-12-13T00:00:00Z"), window.tpHide.monAfter("2026-12-12T20:00:00Z"), window.tpHide.monAfter("2026-12-14T03:00:00Z"), window.tpHide.monAfter("2027-01-26T01:30:00Z")].map((x) => new Date(x).toISOString()));
+    check("a finished contest tab hides at 12 AM CT the Monday after its last game", mh.join() === "2026-12-14T06:00:00.000Z,2026-12-14T06:00:00.000Z,2026-12-14T06:00:00.000Z,2027-02-01T06:00:00.000Z", mh.join()); }
   check("Pickers shows this season's wins, tendencies, and past picks", /20\d\d wins/.test(ps) && ps.includes("Your tendencies") && ps.includes("Past picks"));
   { await m.click('[data-pks="all"]'); await m.waitForTimeout(150);
     const pa = await m.evaluate(() => ({ t: document.querySelector("#v-players").textContent, on: document.querySelector('[data-pks="all"]').getAttribute("aria-pressed"), w: document.documentElement.scrollWidth, iron: /Iron Man: every pick in for/.test(document.querySelector("#v-players").textContent) }));
