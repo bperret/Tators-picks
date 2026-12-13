@@ -186,7 +186,7 @@ Every shipped feature and fix, newest first. Ideas not built yet are in the Idea
 
 | Date | Change | Commit |
 |---|---|---|
-| Dec 12 | README Legal review section; tracker: 2027 format change for the 24-team CFP (14 slates, quarters 3/4/3/4, Rivalry Week finale at 2% with a crossed swords badge and a Ring of Honor spot, 2027 payouts with Bowl 2% and CFP 14 / 7), new item 69 Recruiter badge | `PENDING` |
+| Dec 12 | README Legal review section; tracker: 2027 format change for the 24-team CFP (14 slates, quarters 3/4/3/4, Rivalry Week finale at 2% with a crossed swords badge and a Ring of Honor spot, 2027 payouts with Bowl 2% and CFP 14 / 7), new item 69 Recruiter badge | `ccf625b` |
 | Dec 9 | Tracker: 58 Ring of Honor look settled: gold card, a Standings fold, closed by default | `67bc5f0` |
 | Dec 9 | Tracker: 58 Ring of Honor locked to true champions only (Season, Conference Champion Week, Bowl, Playoff), a fixed list in code, revisited when payouts or contests change | `b3b0266` |
 | Dec 9 | Tracker: 58 Ring of Honor holds Season, Conference Champion Week, Bowl, and Playoff champions; 44 quarter mark falls back to a drawn silver coin | `cf33806` |
