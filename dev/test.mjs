@@ -734,7 +734,13 @@ try {
   // Picker stats on real data
   await m.evaluate(() => (location.hash = "#players")); await m.waitForTimeout(300);
   const ps = await m.textContent("#v-players");
-  check("Pickers shows career wins, tendencies, and past picks", ps.includes("Career wins") && ps.includes("Your tendencies") && ps.includes("Past picks"));
+  check("Pickers shows this season's wins, tendencies, and past picks", /20\d\d wins/.test(ps) && ps.includes("Your tendencies") && ps.includes("Past picks"));
+  { await m.click('[data-pks="all"]'); await m.waitForTimeout(150);
+    const pa = await m.evaluate(() => ({ t: document.querySelector("#v-players").textContent, on: document.querySelector('[data-pks="all"]').getAttribute("aria-pressed"), w: document.documentElement.scrollWidth, iron: /Iron Man: every pick in for/.test(document.querySelector("#v-players").textContent) }));
+    check("the Pickers season filter switches the page to All Time", pa.on === "true" && pa.t.includes("Career wins") && !pa.iron && pa.w <= 390, JSON.stringify({ on: pa.on, w: pa.w, iron: pa.iron }));
+    const g = await m.evaluate(() => { const s = document.querySelector("#v-players svg.trend"); if (!s) return "none"; const st = [...s.querySelectorAll("linearGradient stop")].map((x) => x.getAttribute("stop-color")); return st.join(); });
+    check("Rank by week draws the picker's line green to red", g === "none" || g === "#1f9d55,#e0a526,#d64032", g);
+    await m.evaluate(() => { window.tpRecap.state.pkSeason = undefined; }); }
   check("past picks show the week, record, and rank", /Week 10.*\d pts/.test(ps) && ps.includes("Covered by") && ps.includes("Missed by"), ps.slice(0, 300));
   check("past picks list every game", (await m.locator("#v-players .wkh[open] .pp").count()) === 5);
   // Drop worst week (item 42): a tiny controlled league.

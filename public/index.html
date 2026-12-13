@@ -946,16 +946,20 @@ textarea{font:inherit;font-family:ui-monospace,Menlo,Consolas,monospace;font-siz
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
 .stats>div{display:flex;flex-direction:column;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px}
 .stats b{font-family:var(--cond);font-size:1.4rem;font-variant-numeric:tabular-nums}
+.tic{margin-right:5px;font-style:normal}.stats .note .belt{width:22px;height:12px;vertical-align:-1px;margin-right:5px}.stats .note .gp{margin-right:5px}
+.stats.s6{grid-template-columns:repeat(2,1fr)}@media (min-width:700px){.stats.s6{grid-template-columns:repeat(3,1fr)}}
+.pkbar{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 18px;margin:0 0 12px}.pkbar .bar{justify-content:center}.pkseg{flex-wrap:nowrap;justify-content:center}.pkseg .segb{padding:6px 14px}
+svg.trend .dot0{fill:#1f9d55;stroke:var(--ink);stroke-width:1}svg.trend .sdiv{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3;opacity:.6}svg.trend .sl{font-family:var(--cond);font-size:10px;font-weight:700;fill:var(--muted);letter-spacing:.05em}
 .teamrec{display:flex;flex-wrap:wrap;gap:6px}
 .tchip{font-family:var(--cond);font-size:.95rem;background:var(--bg);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:4px;padding:3px 8px}
 .h2h{display:grid;grid-template-columns:1fr auto;gap:6px 12px;font-size:.95rem}
 .h2h b{font-family:var(--cond);font-variant-numeric:tabular-nums}
-svg.trend{width:100%;min-width:280px;height:auto}
+svg.trend{width:100%;min-width:280px;height:auto;max-height:340px;display:block;margin:0 auto}
 svg.trend .ax{font-family:var(--cond);font-size:10px;fill:var(--muted)}
 svg.trend .gl{stroke:var(--line);stroke-width:1}
 svg.trend .ln2{fill:none;stroke:var(--muted);stroke-width:1.5;opacity:.45}
-svg.trend .ln1{fill:none;stroke:var(--flag);stroke-width:3}
-svg.trend .dot{fill:var(--flag);stroke:var(--ink);stroke-width:1}
+svg.trend .ln1{fill:none;stroke:url(#tgr);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+svg.trend .dot{fill:#d64032;stroke:var(--ink);stroke-width:1}
 @media (max-width:420px){.sides{grid-template-columns:1fr 1fr 50px}.mono{width:32px;height:32px;font-size:.7rem}}
 @media (prefers-reduced-motion:no-preference){.side,.flagbtn{transition:background .12s,border-color .12s,color .12s}}
 </style>
@@ -4318,15 +4322,22 @@ function renderRankings(){
 }
 
 /* ---------- players ---------- */
+/* Pickers season filter: seasons with a revealed week, newest first, then All Time. Default: this season. */
+function pkScope(){const ss=[...new Set(countedWeeks().map(k=>String(state.weeks[k].season)))].sort();const cur=String((state.config&&state.config.season)||"");
+  let v=state.pkSeason;if(v!=="all"&&!ss.includes(v))v=ss.includes(cur)?cur:(ss[ss.length-1]||"all");return {v,ss}}
+const tic=e=>`<span class="tic" aria-hidden="true">${e}</span>`;
+document.addEventListener("click",e=>{const b=e.target.closest("[data-pks]");if(!b)return;state.pkSeason=b.dataset.pks;renderPlayers()});
 function renderPlayers(){
   const el=$("#v-players");
   const ids=allPlayerIds(true);const humans=ids.filter(p=>p!==BOT);
   if(!humans.length){el.innerHTML='<div class="panel empty">Picker stats appear after the first week locks.</div>';return}
-  const weeks=countedWeeks(state.incTest);
+  /* Season filter (Dec 12, Benton): one season or All Time, for the whole Pickers page. In memory, so a reload returns to this season. */
+  const S=pkScope();const inS=k=>S.v==="all"||String(state.weeks[k].season)===S.v;
+  const weeks=countedWeeks(state.incTest).filter(inS);
   const sel=state.profile&&ids.includes(state.profile)?state.profile:(ids.includes(state.uid)?state.uid:ids[0]);
-  let h=`<div class="bar"><label for="profileSel" class="note">Show stats for</label><select id="profileSel">${ids.map(p=>`<option value="${esc(p)}" ${p===sel?"selected":""}>${esc(nm(p))}</option>`).join("")}</select></div>`;
+  let h=`<div class="pkbar"><div class="bar"><label for="profileSel" class="note">Show stats for</label><select id="profileSel">${ids.map(p=>`<option value="${esc(p)}" ${p===sel?"selected":""}>${esc(nm(p))}</option>`).join("")}</select></div><div class="seg pkseg" role="group" aria-label="Season">${[...S.ss.slice().reverse(),"all"].map(x=>`<button type="button" class="segb" data-pks="${esc(x)}" aria-pressed="${S.v===x}">${x==="all"?"All Time":esc(x)}</button>`).join("")}</div></div>`;
   const top=h;h="";
-  const trendH=`<div class="panel" data-fold="trend"><h2>Rank by week</h2>${trendChart(weeks,ids,sel)}</div>`;
+  const trendH=`<div class="panel" data-fold="trend"><h2>Rank by week</h2>${trendChart(weeks,ids,sel,S.v)}</div>`;
   /* profile */
   const st={w:0,l:0,lw:0,ll:0,fav:[0,0],dog:[0,0],home:[0,0],away:[0,0],teams:{}};
   for(const wid of weeks){const w=state.weeks[wid];const p=weekPlayers(wid,true)[sel];if(!p)continue;const rs=w.results||{};
@@ -4336,17 +4347,17 @@ function renderPlayers(){
       const team=pick==="home"?g.home:g.away;st.teams[team]=st.teams[team]||[0,0];st.teams[team][win]++}}
   const rec=a=>a[0]+"-"+a[1];const pct=(a,b)=>a+b?Math.round(a/(a+b)*100)+"%":"–";
   const teams=Object.entries(st.teams).sort((a,b)=>(b[1][0]+b[1][1])-(a[1][0]+a[1][1])||b[1][0]-a[1][0]);
-  h+=`<div class="panel" data-fold="profile"><h2>${chip(sel,true)}${esc(nm(sel))}${champTag(sel)}${beltTag(sel)}${hotTag(sel)}${survTag(sel)}</h2>${classBadge(sel)?`<p class="clsrow">${classBadge(sel)}</p>`:""}${talkLine(sel)}<div class="stats">
-    <div><span class="note">Against the spread</span><b>${st.w}-${st.l}</b><span class="note">${pct(st.w,st.l)}</span></div>
-    <div><span class="note">Field goals</span><b>${st.lw}-${st.ll}</b></div>
-    <div><span class="note">Favorites</span><b>${rec(st.fav)}</b></div>
-    <div><span class="note">Underdogs</span><b>${rec(st.dog)}</b></div>
-    <div><span class="note">Home teams</span><b>${rec(st.home)}</b></div>
-    <div><span class="note">Road teams</span><b>${rec(st.away)}</b></div></div>
+  h+=`<div class="panel" data-fold="profile"><h2>${chip(sel,true)}${esc(nm(sel))}${champTag(sel)}${beltTag(sel)}${hotTag(sel)}${survTag(sel)}</h2>${classBadge(sel)?`<p class="clsrow">${classBadge(sel)}</p>`:""}${talkLine(sel)}<div class="stats s6">
+    <div><span class="note">${tic("\u{1F3AF}")}Against the spread</span><b>${st.w}-${st.l}</b><span class="note">${pct(st.w,st.l)}</span></div>
+    <div><span class="note">${GP}Field goals</span><b>${st.lw}-${st.ll}</b></div>
+    <div><span class="note">${tic("\u{1F4AA}")}Favorites</span><b>${rec(st.fav)}</b></div>
+    <div><span class="note">${tic("\u{1F436}")}Underdogs</span><b>${rec(st.dog)}</b></div>
+    <div><span class="note">${tic("\u{1F3E0}")}Home teams</span><b>${rec(st.home)}</b></div>
+    <div><span class="note">${tic("\u{1F68C}")}Road teams</span><b>${rec(st.away)}</b></div></div>
     ${teams.length?`<h3 class="rh">Record when picking each team</h3><div class="teamrec">${(state.trAll?teams:teams.slice(0,TR_TOP)).map(([t,a])=>{const L=teamLook(t);return `<span class="tchip" style="border-left-color:${L.c1}">${esc(L.abbr)} ${L.emoji} <b>${rec(a)}</b></span>`}).join("")}</div>${teams.length>TR_TOP?`<button type="button" class="linkbtn wcmore" data-trall aria-expanded="${!!state.trAll}">${state.trAll?"Show fewer":"Show all "+teams.length+" teams"}</button>`:""}`:'<p class="note">No graded picks yet.</p>'}</div>`;
-  if(sel!==BOT){const D=realStats();h+=careerPanel(D,sel)+insightPanel(D,sel)+pastPanel(D,sel)}
+  if(sel!==BOT){const D0=realStats();const D={...D0,wids:D0.wids.filter(inS)};h+=careerPanel(D,sel,S.v==="all"?"":S.v+" wins")+insightPanel(D,sel)+pastPanel(D,sel)}
   /* pick history */
-  {const ph=[];for(const wid of Object.keys(state.reveals).sort().reverse()){const p=(state.reveals[wid].players||{})[sel];if(p&&p.history)ph.push([wid,p.history])}
+  {const ph=[];for(const wid of Object.keys(state.reveals).sort().reverse()){if(!state.weeks[wid]||!inS(wid))continue;const p=(state.reveals[wid].players||{})[sel];if(p&&p.history)ph.push([wid,p.history])}
    if(sel!==BOT)h+=`<div class="panel" data-fold="history"><h2>Pick history</h2>${ph.length?ph.map(([wid,hs])=>`<h3 class="rh">Week ${state.weeks[wid]?state.weeks[wid].week:""}</h3>${hs.map(x=>`<div class="logi"><span class="note">${esc(when(x.at))}</span><span>${esc(x.note)}</span></div>`).join("")}`).join(""):'<p class="note">History shows after each lock.</p>'}</div>`}
   /* head to head */
   const h2h=ids.filter(o=>o!==sel).map(o=>({o,...h2hRec(sel,o,weeks)})).filter(x=>x.W+x.L+x.T);const rivalNow=sel!==BOT&&currentWeekId()&&state.weeks[currentWeekId()]?rivalOf(sel,currentWeekId()):null;
@@ -4370,14 +4381,16 @@ function seasonChamp(D,season){const ks=D.wids.filter(k=>D.week(k).season===seas
   return r.length?r.filter(x=>x.cpts===r[0].cpts&&x.clw===r[0].clw&&x.ctb===r[0].ctb).map(x=>x.pid):[]}
 /* Pickers: the team record list shows the most picked teams first, the rest behind Show all (Nov 12, V11). In memory, not saved. */
 const TR_TOP=6;
-function careerPanel(D,pid){const c={season:0,week:0,conf:0,surv:0,bowl:0,cfp:0,an:0,aw:0,co:0};const count=(list,key)=>{if(list.includes(pid)){c[key]++;if(list.length>1)c.co++}};
+function careerPanel(D,pid,head){const c={season:0,week:0,conf:0,surv:0,bowl:0,cfp:0,an:0,aw:0,co:0};const count=(list,key)=>{if(list.includes(pid)){c[key]++;if(list.length>1)c.co++}};
   /* Conference Champion Week scores like any week for the season, but its win is its own stat, not a weekly win. */
   for(const k of D.wids)count(statWinners(D,k),D.week(k).confChamp?"conf":"week");
   for(const s of statSeasons(D)){if(D.done(s))count(seasonChamp(D,s),"season");{const sv=D.survivor(s)||[];(Array.isArray(sv[0])?sv:[sv]).forEach(l=>count(l,"surv"))}count(D.bowl(s),"bowl");count(D.cfp(s),"cfp");count(D.armynavy?D.armynavy(s):[],"an");count(D.award?D.award(s):[],"aw")}
   /* Only earned tiles show (Nov 12, V11), so a first season is not a wall of zeros. */
-  const T=[["Season titles",c.season],["Weekly wins",c.week],["Conf Champ wins",c.conf],["Survivor wins",c.surv],["Bowl wins",c.bowl],["CFP wins",c.cfp],["Army-Navy wins",c.an],["Award Watch wins",c.aw],["Co-Champion",c.co],["Iron Man seasons",ironSeasons(D,pid)]].filter(x=>x[1]>0);
-  const tile=(t,n)=>t==="Season titles"?`<div class="champtile"><span class="note">\u261D\uFE0F Season champion</span><b>${n}</b><span class="sub">${esc((champMap()[pid]||[]).join(", "))}</span></div>`:`<div><span class="note">${t}</span><b>${n}</b></div>`;
-  return `<div class="panel" data-fold="career"><h2>Career wins</h2>${T.length?`<div class="stats">${T.map(x=>tile(x[0],x[1])).join("")}</div>`:'<p class="note">No titles yet. Weekly wins, Survivor wins, and season titles show here once earned.</p>'}${(()=>{const ss=statSeasons(D);const r=ss.length?ironOf(D,pid,ss[ss.length-1]):null;return r?`<p class="note">\u{1F9BE} Iron Man: every pick in for ${r.weeks} week${r.weeks===1?"":"s"} straight.</p>`:""})()}${info("career",`Co-Champion counts the wins above that were shared with another picker. Conference Champion Week wins are counted apart from weekly wins. Each extra contest (Award Watch, Army-Navy, Bowl, CFP) counts its own wins. A tile shows once you have one.`)}</div>`}
+  /* Each tile has the mark the app already uses for that win (belt, skull, Iron Man), else one emoji (Dec 12, Benton). */
+  const T=[["Season titles",c.season],["Weekly wins",c.week,BELT],["Conf Champ wins",c.conf,tic("\u{1F3DF}\uFE0F")],["Survivor wins",c.surv,tic("\u{1F480}")],["Bowl wins",c.bowl,tic("\u{1F963}")],["CFP wins",c.cfp,tic("\u{1F3C6}")],["Army-Navy wins",c.an,tic("\u2693")],["Award Watch wins",c.aw,tic("\u{1F3A9}")],["Co-Champion",c.co,tic("\u{1F465}")],["Iron Man seasons",ironSeasons(D,pid),tic("\u{1F9BE}")]].filter(x=>x[1]>0);
+  const inD=new Set(statSeasons(D).map(String));
+  const tile=(t,n,ic)=>t==="Season titles"?`<div class="champtile"><span class="note">\u261D\uFE0F Season champion</span><b>${n}</b><span class="sub">${esc((champMap()[pid]||[]).filter(y=>inD.has(String(y))).join(", "))}</span></div>`:`<div><span class="note">${ic||""}${t}</span><b>${n}</b></div>`;
+  return `<div class="panel" data-fold="career"><h2>${esc(head||"Career wins")}</h2>${T.length?`<div class="stats">${T.map(x=>tile(x[0],x[1],x[2])).join("")}</div>`:'<p class="note">No titles yet. Weekly wins, Survivor wins, and season titles show here once earned.</p>'}${info("career",`Co-Champion counts the wins above that were shared with another picker. Conference Champion Week wins are counted apart from weekly wins. Each extra contest (Award Watch, Army-Navy, Bowl, CFP) counts its own wins. A tile shows once you have one.`)}</div>`}
 function statPicks(D,pid){const out=[];for(const k of D.wids){const w=D.week(k);const p=D.players(k)[pid];if(!p)continue;const rs=w.results||{};
     for(const g of [...w.games].sort((a,b)=>a.slot-b.slot)){const c=coverSide(g,rs[g.id]);const pick=(p.sel||{})[g.id];if(!c||!pick)continue;const r=rs[g.id];out.push({k,w,g,pick,won:pick===c,by:Math.abs(margin(g,r)),fg:p.lock===g.id})}}
   return out}
@@ -4405,14 +4418,15 @@ function insightPanel(D,pid){const P=statPicks(D,pid);if(!P.length)return '<div 
   const close=closeOf(D,pid);const tile=(t,n,s)=>`<div><span class="note">${t}</span><b>${n}</b>${s?`<span class="note">${s}</span>`:""}</div>`;
   const me=pid===state.uid;
   let h=`<div class="panel" data-fold="insight"><h2>${me?"Your tendencies":esc(first(pid))+"'s tendencies"}</h2>`;
-  h+=`<h3 class="rh">Hurt ${me?"you":"them"} most</h3>${hurt.length?`<div class="teamrec">${list(hurt)}</div>`:'<p class="note">No team has burned you twice yet.</p>'}`;
-  h+=`<h3 class="rh">Won for ${me?"you":"them"} most</h3>${help.length?`<div class="teamrec">${list(help)}</div>`:'<p class="note">No team has come through twice yet.</p>'}`;
+  h+=`<h3 class="rh">${tic("\u{1F915}")}Hurt ${me?"you":"them"} most</h3>${hurt.length?`<div class="teamrec">${list(hurt)}</div>`:'<p class="note">No team has burned you twice yet.</p>'}`;
+  h+=`<h3 class="rh">${tic("\u{1F64C}")}Won for ${me?"you":"them"} most</h3>${help.length?`<div class="teamrec">${list(help)}</div>`:'<p class="note">No team has come through twice yet.</p>'}`;
   h+=`<p class="note">Record in games with that team, picking it or against it.</p><div class="stats">`;
-  h+=tile("Best week",wks[0].pts+" pts","Week "+D.week(wks[0].k).week)+tile("Worst week",wks[wks.length-1].pts+" pts","Week "+D.week(wks[wks.length-1].k).week);
+  const wkL=k=>"Week "+D.week(k).week+(statSeasons(D).length>1?" \u00b7 "+D.week(k).season:"");
+  h+=tile(tic("\u{1F4C8}")+"Best week",wks[0].pts+" pts",wkL(wks[0].k))+tile(tic("\u{1F4C9}")+"Worst week",wks[wks.length-1].pts+" pts",wkL(wks[wks.length-1].k));
   h+=tile("Top ranked games",fmt(rec(x=>x.g.slot<=5)))+tile("Tight lines",fmt(rec(x=>x.g.slot>5)));
-  h+=tile("With the crowd",cr("with"))+tile("Against it",cr("against"));
-  h+=tile("Bad beats",beats,"lost by 1.5 or less")+tile("Lucky covers",lucky,"won by 1.5 or less");
-  h+=tile("Longest hot streak",best,"picks in a row")+tile("Longest cold streak",worst,"picks in a row");
+  h+=tile(tic("\u{1F411}")+"With the crowd",cr("with"))+tile(tic("\u{1F43A}")+"Against it",cr("against"));
+  h+=tile(tic("\u{1F494}")+"Bad beats",beats,"lost by 1.5 or less")+tile(tic("\u{1F340}")+"Lucky covers",lucky,"won by 1.5 or less");
+  h+=tile(tic("\u{1F525}")+"Longest hot streak",best,"picks in a row")+tile(tic("\u{1F9CA}")+"Longest cold streak",worst,"picks in a row");
   h+=tile("Avg win by",avg(P.filter(x=>x.won)))+tile("Avg miss by",avg(P.filter(x=>!x.won)));
   if(close.n)h+=tile("Beat the close",Math.round(close.pct*100)+"%",`${close.avg>0?"+":""}${close.avg.toFixed(1)} avg`);
   return h+"</div></div>"}
@@ -4445,22 +4459,34 @@ function beatBotPanel(){const weeks=countedWeeks(state.incTest);const ids=allPla
 /* Rank by week (Dec 6, Benton: Matt O should end at No. 1). Each point is the Standings # after that week: this season only,
    the same rank rule (seasonRanks: counted points with the worst week dropped once it counts, then field goals, then the
    tiebreaker; ties share), active pickers only. The Computer takes no rank, so it has no line. A picker's line starts at their first sheet. */
-function trendChart(weeks,ids,sel){
-  const cur=state.config&&state.config.season;weeks=weeks.filter(k=>cur==null||String(state.weeks[k].season)===String(cur));
+/* Dec 12 (Benton): the picker's line runs green at the first week to red at the latest. With All Time, each season is its own
+   stretch (ranks restart each season), split by a dashed line and labeled on top. scope: undefined = this season only. */
+function trendChart(weeks,ids,sel,scope){
+  if(scope===undefined){const cur=state.config&&state.config.season;weeks=weeks.filter(k=>cur==null||String(state.weeks[k].season)===String(cur))}
   if(sel===BOT)return '<p class="note">The Computer takes no rank, so it has no line here.</p>';
   if(weeks.length<2)return '<p class="note">The chart starts after two weeks. Each line shows one picker\'s season rank after each week.</p>';
-  ids=ids.filter(p=>p!==BOT&&!removed().includes(p));const R=weeks.map((k,i)=>seasonRanks(weeks.slice(0,i+1)));
-  const ranks={};ids.forEach(p=>ranks[p]=R.map(r=>r[p]||null));
-  const W=320,n=Math.max(2,...R.map(r=>Math.max(0,...Object.values(r)))),H=Math.max(120,n*18+30),pl=26,pr=10,pt=10,pb=20;
-  const x=i=>pl+(W-pl-pr)*i/(weeks.length-1),y=r=>pt+(H-pt-pb)*(r-1)/Math.max(1,n-1);
-  const pts=p=>ranks[p].map((r,i)=>r?x(i)+","+y(r):null).filter(Boolean).join(" ");
-  let s=`<div class="tablewrap"><svg class="trend" viewBox="0 0 ${W} ${H}" role="img" aria-label="Season rank by week">`;
+  ids=ids.filter(p=>p!==BOT&&!removed().includes(p));
+  const ss=[...new Set(weeks.map(k=>String(state.weeks[k].season)))];const multi=ss.length>1;
+  const cols=[];ss.forEach((sn,si)=>{const ks=weeks.filter(k=>String(state.weeks[k].season)===sn);ks.forEach((k,i)=>cols.push({k,si,r:seasonRanks(ks.slice(0,i+1))}))});
+  const W=Math.max(320,cols.length*26+36),n=Math.max(2,...cols.map(c=>Math.max(0,...Object.values(c.r)))),pl=26,pr=10,pt=multi?24:10,pb=20,H=Math.max(120,n*18+30)+(pt-10);
+  const x=i=>pl+(W-pl-pr)*i/(cols.length-1),y=r=>pt+(H-pt-pb)*(r-1)/Math.max(1,n-1);
+  const seg=(p,si)=>cols.map((c,i)=>c.si===si&&c.r[p]?x(i)+","+y(c.r[p]):null).filter(Boolean).join(" ");
+  const lines=(p,cls)=>ss.map((_,si)=>{const q=seg(p,si);return q?`<polyline class="${cls}" points="${q}"/>`:""}).join("");
+  let s=`<div class="tablewrap"><svg class="trend" viewBox="0 0 ${W} ${H}"${W>320?` style="min-width:${W}px"`:""} role="img" aria-label="Season rank by week">`;
   for(let r=1;r<=n;r++)s+=`<text x="4" y="${y(r)+4}" class="ax">${r}</text><line x1="${pl}" x2="${W-pr}" y1="${y(r)}" y2="${y(r)}" class="gl"/>`;
-  weeks.forEach((wid,i)=>s+=`<text x="${x(i)}" y="${H-4}" class="ax" text-anchor="middle">${state.weeks[wid].confChamp?"CC":"W"+state.weeks[wid].week}</text>`);
-  for(const p of ids.filter(p=>p!==sel))s+=`<polyline class="ln2" points="${pts(p)}"/>`;
-  if(!ranks[sel]||!ranks[sel].some(Boolean))return s+'</svg></div><p class="note">No rank yet. A line starts with your first sheet.</p>';
-  s+=`<polyline class="ln1" points="${pts(sel)}"/>`;
-  const last=ranks[sel].length-1;s+=ranks[sel][last]?`<circle class="dot" cx="${x(last)}" cy="${y(ranks[sel][last])}" r="4"/>`:"";s+=`</svg></div><p class="note">Gold line: ${esc(nm(sel).replace(/\.$/,""))}. Grey lines: everyone else.</p>`;
+  cols.forEach((c,i)=>{const w=state.weeks[c.k];s+=`<text x="${x(i)}" y="${H-4}" class="ax" text-anchor="middle">${w.confChamp?"CC":"W"+w.week}</text>`});
+  if(multi)ss.forEach((sn,si)=>{const ix=cols.map((c,i)=>c.si===si?i:-1).filter(i=>i>=0);const a=ix[0],b=ix[ix.length-1];
+    if(si>0){const d=(x(a-1)+x(a))/2;s+=`<line class="sdiv" x1="${d}" x2="${d}" y1="2" y2="${H-pb+4}"/>`}
+    s+=`<text class="sl" x="${(x(a)+x(b))/2}" y="12" text-anchor="middle">${esc(sn)}</text>`});
+  for(const p of ids.filter(p=>p!==sel))s+=lines(p,"ln2");
+  const mine=cols.map((c,i)=>c.r[sel]?i:-1).filter(i=>i>=0);
+  if(!mine.length)return s+'</svg></div><p class="note">No rank yet. A line starts with your first sheet.</p>';
+  const f=mine[0],l=mine[mine.length-1];
+  s+=`<defs><linearGradient id="tgr" gradientUnits="userSpaceOnUse" x1="${x(f)}" y1="0" x2="${l>f?x(l):x(f)+1}" y2="0"><stop offset="0" stop-color="#1f9d55"/><stop offset=".5" stop-color="#e0a526"/><stop offset="1" stop-color="#d64032"/></linearGradient></defs>`;
+  s+=lines(sel,"ln1");
+  if(l>f)s+=`<circle class="dot0" cx="${x(f)}" cy="${y(cols[f].r[sel])}" r="3.5"/>`;
+  const last=cols.length-1;s+=cols[last].r[sel]?`<circle class="dot" cx="${x(last)}" cy="${y(cols[last].r[sel])}" r="4"/>`:"";
+  s+=`</svg></div><p class="note">${esc(nm(sel).replace(/\.$/,""))}: green at the first week, red at the latest. Grey lines: everyone else.</p>`;
   return s;
 }
 
