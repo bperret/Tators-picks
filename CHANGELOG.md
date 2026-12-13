@@ -186,7 +186,7 @@ Every shipped feature and fix, newest first. Ideas not built yet are in the Idea
 
 | Date | Change | Commit |
 |---|---|---|
-| Dec 12 | Tracker: Rivalry Week badge moves off crossed swords (USC keeps ⚔️), hatred mark to settle; 2027 dates wait for next year; new 70 (public front page) and 71 (engagement page); 19 approved after the postseason; 20, NFL version, off-season GroupMe schedule, and season end survey thrown out; Nov 12 review leftovers parked | `PENDING` |
+| Dec 12 | Tracker: Rivalry Week badge moves off crossed swords (USC keeps ⚔️), hatred mark to settle; 2027 dates wait for next year; new 70 (public front page) and 71 (engagement page); 19 approved after the postseason; 20, NFL version, off-season GroupMe schedule, and season end survey thrown out; Nov 12 review leftovers parked | `49e4b37` |
 | Dec 12 | Tracker: 58 Ring of Honor adds the 2026 Rivalry Week winner (Nov 28 week) retroactively | `0724fd3` |
 | Dec 12 | Tracker: 34 Booster minimum lowered to $1; no tiers, one icon plus a count of Booster years | `eab4aaa` |
 | Dec 12 | README Legal review section; tracker: 2027 format change for the 24-team CFP (14 slates, quarters 3/4/3/4, Rivalry Week finale at 2% with a crossed swords badge and a Ring of Honor spot, 2027 payouts with Bowl 2% and CFP 14 / 7), new item 69 Recruiter badge | `ccf625b` |
