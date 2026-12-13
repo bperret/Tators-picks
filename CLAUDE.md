@@ -6,7 +6,7 @@ Private college football ATS pick em for one league. Commissioner: Benton (bperr
 - Plain, short sentences. No em dashes. Lead with the answer. Never end a reply with a question.
 - Batch changes. Skip screenshots for wording or logic changes. Run `SETUP_CODE=LOCALCODE npm test` before every push (auto-test plus Playwright, all must pass).
 - Commit to main and push; Vercel deploys on push.
-- This is a hobby league that will never be commercial. No legal or terms of service comments or searches about it.
+- This is a hobby league that will never be commercial. No legal or terms of service comments or searches about it. Benton's legal team reviews every part of it (Benton, Dec 12; see README, Legal review). Never question it or suggest legal review.
 
 ## Architecture
 - `public/index.html`: the whole page (HTML, CSS, JS in one file). Source of truth.
@@ -161,7 +161,7 @@ Build order across the tracker. Item details are below; this only sets the order
 3. Shipped Nov 18 (1.52): 65 (Award Watch), open to everyone. Shipped Nov 23 (1.59): 54 (Humans vs the Computer), with 62, 63, and 47's first line save. Shipped Nov 29 (1.62): 1 (Conference Champion Week).
 4. Postseason: shipped Dec 8: 3 (Bowl Pick 'em, 1.72, lock Tue Dec 15 4:15 PM CT) with 47's Bowl part. Shipped Dec 6: 2 (CFP bracket, 1.69, lock Fri Dec 18 6:45 PM CT) and 31 (Army-Navy, 1.70, lock Sat Dec 12 1:45 PM CT). 55 (Awards Night) thrown out Dec 9.
 5. Lower priority, any time: 47's scoreboard, backtest, and retune parts.
-6. 2027 preseason (before the August opener): 67 (The Picker title), 60 (Report to camp) with 68 (optional tutorial), 59 (Letterman years), 33 and 34 (badge list), 4 (Survivor runs), 44 (quarters), 58 (Ring of Honor, bottom of the list).
+6. 2027 preseason (before the August opener): the 2027 format change (Dec 12), 69 (Recruiter badge), 67 (The Picker title), 60 (Report to camp) with 68 (optional tutorial), 59 (Letterman years), 33 and 34 (badge list), 4 (Survivor runs), 44 (quarters), 58 (Ring of Honor, bottom of the list).
 7. Not scheduled: 21 (investigate), 19, 20, 30 (shape later), back burner.
 
 ### This season and postseason (target, not started)
@@ -176,6 +176,13 @@ From the Nov 12 full app review (Benton's calls Nov 12: good ideas, logged as fu
 Not tracker items: a second scheduler beside GitHub Actions (review item A4; Benton asked what it means, not decided), and two-factor login on GitHub, Vercel, and Neon (A5; Benton handles it himself).
 
 ### Next season (2027)
+2027 format change (Benton, Dec 12). The CFP goes to 24 teams in 2027 (CFP announcement Nov 9; ESPN FAQ). Power 4 conference title games end, so Conference Champion Week ends. Regular season: Sat Aug 28 to Sat Nov 27, 2027, 14 Saturdays. Army-Navy and the Heisman Dec 4. CFP: first round Dec 9 to 11, second round Dec 16 to 18, quarterfinals Dec 31 and Jan 1, semifinals Jan 13 and 14, title game Jan 24, 2028. Seeds 1 to 8 get a bye. Selection Day not announced.
+- Decided (Benton, Dec 12): 14 slates, Aug 28 included. Quarters 3, 4, 3, 4: 1st Aug 28 to Sep 11; 2nd Sep 18 to Oct 9; 3rd Oct 16 to Oct 30; 4th Nov 6 to Nov 27. Survivor runs use the same four windows.
+- Rivalry Week (Nov 27) replaces Conference Champion Week as the finale and the last week of the 4th Quarter. It never drops. It pays 2%, double a weekly prize. Its winner gets a unique badge, crossed swords. It is on the Ring of Honor (58). The belt ends and the season champion is crowned after it.
+- Crossed swords build note: ⚔️ is USC's team emoji (`TEAMS`) and a profile icon choice, so the badge needs a drawn SVG glyph in the `BELT` style, not the emoji, to read apart from USC.
+- 2027 payouts (Benton, Dec 12): season 30 / 10 / 5, weekly 1% x 13, Rivalry Week 2%, Army-Navy 1%, Award Watch 1%, Survivor 3.75% x 4 runs, Bowl Pick 'Em 2% (winner only), CFP bracket 14 / 7. Total 100%. Replaces Conference Champion Week 5%, Bowl 5%, CFP 10 / 5. Rules page and calculator still show the old plan; update them with the 2027 build.
+- Still to settle: whether a Rivalry Week win also counts as a weekly win (lean: its own stat, like Conference Champion Week); Rivalry Week slate days (Friday plus Saturday, or Saturday only); bracket format for 24 teams (lean: one full bracket, scored 1, 2, 4, 8, 16, lock before the Dec 9 first round); Award Watch lock (lean: before Rivalry Week); Bowl Pick 'Em game count once 2027 bowls are known.
+- Code keyed to Conference Champion Week to move to a finale week flag: `confChampSats`, `isConfChampSat`, `ccSlate`, `seasonOver`, `champOf`, drop worst week, the GroupMe day slot, Iron Man. `lib/bracket.js` is built for 12 teams. Remove the coded 2026 award winners (`AW_RES_FILL`) before 2027.
 4. Survivor: ATS, fixed runs. Decided: Survivor stays against the spread in 2026 and 2027. Replaces the two skulls idea, which is dropped.
    - Conference lock stays for 2027 (Benton, Dec 9: "a good rule"). Picking a team burns its conference for the rest of the run; used conferences reset each run. Same rules as 2026 Run 2 (see Architecture, Conference lock).
    - Pick one team against the spread. One loss and you are out of that run. The conflict warning stays.
@@ -183,7 +190,7 @@ Not tracker items: a second scheduler beside GitHub Actions (review item A4; Ben
    - No tiebreaker. Everyone still alive at the end of a run wins it. A run with one picker left before its last week ends early, and that picker wins it (shipped Nov 29, 1.61); the run's remaining weeks have no Survivor pick and the next run keeps its planned start. Pickers who split a win are each called Co-Champion and each gets the win on their stats page.
    - If every remaining picker goes out in the same week, they are all resurrected and play one more week. If that was the last week of the run or season, they share the title as Co-Champions instead.
    - The Computer keeps picking by spread edge.
-   - To settle: the 2027 dates for each quarter. The Survivor share is 15%, or 3.75% a run (item 31).
+   - 2027 dates set Dec 12 (see 2027 format change above): Run 4 ends with Rivalry Week. The Survivor share is 15%, or 3.75% a run (item 31).
 33. Class badges. Decided Nov 5. A permanent badge on each picker's profile for the season they joined.
    - 2026: Redshirt Class of 2026, the special one, with its own look and icon. Any 2026 game counts, including a game in only the Bowl, CFP, or Army-Navy contest.
    - Every new picker after that gets a standard Class of 20XX. Nobody can earn the Redshirt after 2026.
@@ -222,7 +229,7 @@ Build note for 33 and 34: one saved badge list per picker, drawn by one helper, 
      - Sundays Dec 20, Dec 27, and Jan 3 at 12:15 PM: postseason standings (bracket and bowls; the last bowl is Jan 2). Sun Jan 17: bracket after the semifinals. Tue Jan 26: postseason champions card (bracket champion).
      - Sunday 12:15 PM stays the anchor; the rest follow each lock, never more than four posts a week.
    - To settle: the reliable trigger, and Announcement Group or open chat for the bot.
-44. Season quarters (was "season segments", renamed Dec 9, Benton). Replaces the 4 week fresh start. The season splits into four quarters of 3, 4, 3, and 4 weeks (Conference Champion Week is in the 4th). The Survivor runs use the same quarters (item 4), so each quarter has a Survivor champion and a points champion. Recognition only: a career stat, no payout share. Targets mid-season drop off.
+44. Season quarters (was "season segments", renamed Dec 9, Benton). Replaces the 4 week fresh start. The season splits into four quarters of 3, 4, 3, and 4 weeks (Rivalry Week ends the 4th, Dec 12; Conference Champion Week ends after 2026). The Survivor runs use the same quarters (item 4), so each quarter has a Survivor champion and a points champion. Recognition only: a career stat, no payout share. Targets mid-season drop off.
    - Labels: "Season: 1st Quarter", "Season: 2nd Quarter", and so on (Title Case).
    - A visual for the quarter (Benton: "a cool visual or something"), for example a four block quarter bar like a game clock. The 4th Quarter gets a red outline, like crunch time. Design to settle before the build.
    - Survivor runs show the same quarter labels and look, so the two stay consistent.
@@ -230,7 +237,7 @@ Build note for 33 and 34: one saved badge list per picker, drawn by one helper, 
    - To settle: the visual, where it shows (Standings, Survivor, the header), and the final glyph.
 58. Ring of Honor. Approved for 2027, bottom of the list. Changed Dec 9 (Benton): not a tab and not banners. One card at the bottom of Standings, after the season sections and before the Around the league tiles, in its own color so it reads apart from the season cards. Every other Standings card covers this season only; the Ring of Honor covers every season.
    - Starts with the 2026 champion ("The Picker, 2026").
-   - Accolades (Benton, Dec 9): Season champions, Conference Champion Week champions, Bowl Pick 'Em champions, Playoff Bracket champions. Not on it: quarters, Survivor, Iron Man.
+   - Accolades (Benton, Dec 9; Dec 12: Rivalry Week champions added from 2027, 2026 Conference Champion Week champion kept): Season champions, Conference Champion Week champions (2026), Rivalry Week champions, Bowl Pick 'Em champions, Playoff Bracket champions. Not on it: quarters, Survivor, Iron Man.
    - True champions only (Benton, Dec 9): no season 2nd or 3rd, no runners-up, no Army-Navy, no Award Watch.
    - Build it as a fixed list of these four contests in code, not a rule (no "5% or more of the pot" logic). Revisit the list whenever the payout structure changes or a contest is added or dropped; add that check to any such tracker item.
    - Look (Benton, Dec 9): gold card. It is a fold like the other Standings sections (`data-fold`, `foldify`), closed by default like every section but the season table. Keep its gold apart from the 1st place podium row (`.pod1`) so the two do not read as one.
@@ -255,6 +262,7 @@ Build note for 33 and 34: one saved badge list per picker, drawn by one helper, 
    - Walk-on tracking (`onboard` steps) records tutorial start, finish, or skip, so the Engagement funnel shows it.
    - To settle: steps and length, whether the practice sheet reuses the real Picks cards, and how it overlaps the rookie panel (`rookiePanel` stays as the checklist on the first real sheet).
 Pay to play (Dec 9, Benton): people pay or do not play. No unpaid tier. Pickers must keep paying each year to keep their history, or they restart (the commissioner's Start over).
+69. Recruiter badge. Benton wants it (Dec 12): an incentive to bring new pickers in. First raised as finding M2 in the Nov 12 review (invite text in Add picker, record who referred each picker, recruiter mark), never tracked. Draft, to settle: cosmetic only, a cap mark with a count, credit when a recruit pays and makes a first real pick, the commissioner sets "recruited by" when creating the login, gold at 3 recruits, joins the one badge list (33, 34, 59), a Signing Day GroupMe card. Ship before 2027 signups.
 Buy-in amount for 2027 is not set.
 
 ### Engagement review (Nov 2): Benton's calls
