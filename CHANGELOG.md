@@ -186,6 +186,7 @@ Every shipped feature and fix, newest first. Ideas not built yet are in the Idea
 
 | Date | Change | Commit |
 |---|---|---|
+| Dec 12 | Tracker: Rivalry Week badge set as Bad Blood 🩸 | `PENDING` |
 | Dec 12 | Tracker: Rivalry Week badge moves off crossed swords (USC keeps ⚔️), hatred mark to settle; 2027 dates wait for next year; new 70 (public front page) and 71 (engagement page); 19 approved after the postseason; 20, NFL version, off-season GroupMe schedule, and season end survey thrown out; Nov 12 review leftovers parked | `49e4b37` |
 | Dec 12 | Tracker: 58 Ring of Honor adds the 2026 Rivalry Week winner (Nov 28 week) retroactively | `0724fd3` |
 | Dec 12 | Tracker: 34 Booster minimum lowered to $1; no tiers, one icon plus a count of Booster years | `eab4aaa` |
