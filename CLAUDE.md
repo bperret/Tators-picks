@@ -199,8 +199,8 @@ Not tracker items: a second scheduler beside GitHub Actions (review item A4; Ben
    - Pickers tab part shipped Nov 6, Benton's call (moved up from 2027): see Architecture. Still to do: Standings badge if the row stays clean and the shared badge list with Booster (item 34). The first save flash says "Welcome to the Redshirt Class of 2026" (`showRoster`).
    - Class year is derived, not saved: the server takes the season of each picker's first picked sheet (`classOf`). Start over deletes picks, so the reset needs no extra code. Bowl, CFP, and Army-Navy entries must feed it once they save on the server.
    - The Rules page does not explain this badge.
-34. Booster badge. Decided Nov 5. Each year a picker can give $5 or more toward infrastructure and new features and get a Booster badge for that year. It is optional. The upkeep share stays thrown out: the whole pot still pays out, and a Booster gift is separate from the buy-in.
-   - Permanent: each year earned stays on the profile, with a count or year list. Remove keeps it; Start over wipes it, the same as item 33.
+34. Booster badge. Decided Nov 5. Each year a picker can give $1 or more toward infrastructure and new features and get a Booster badge for that year (minimum lowered from $5 to $1, Benton, Dec 12). It is optional. The upkeep share stays thrown out: the whole pot still pays out, and a Booster gift is separate from the buy-in.
+   - Permanent: each year earned stays on the profile. No tiers (Benton, Dec 12): one Booster icon plus the number of years the picker has been a Booster. Remove keeps it; Start over wipes it, the same as item 33.
    - Cosmetic only: no effect on picks, standings, contests, or payouts.
    - Money stays off the site. The commissioner flips the badge on by hand for a season. The app saves the season only, never an amount or a payment.
    - The Rules page explains this badge.
