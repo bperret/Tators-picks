@@ -1706,6 +1706,14 @@ function sampleStats(){if(sampleStats.D)return sampleStats.D;let seed=11;const r
   // ---- Remove keeps data; Start over wipes it and runs the walk-on again ----
   const mid2 = (await m.evaluate(() => fetch("/api/state").then((r) => r.json()))).me.id;
   const adm = (body) => c.evaluate((b) => fetch("/api/admin", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) }).then((r) => r.json()), body);
+  // Class year from contests alone: each contest counts, an emptied sheet does not, and weekly standings ignore it.
+  for (const [pid, t, d] of [["cAw", "award_picks", { heisman: "X" }], ["cAn", "an_picks", { ha: 1, hn: 2, fa: 3, fn: 4 }], ["cBw", "bowl_picks", { sel: { b01: "a" } }], ["cBk", "bracket_picks", { picks: { f1: 8 } }], ["cNo", "bracket_picks", { picks: {}, tb: 40 }], ["cNoAw", "award_picks", { tb: 2000 }]])
+    await pg.query(`insert into ${t} (player_id, season, data) values ($1, 2026, $2::jsonb)`, [pid, JSON.stringify(d)]);
+  const cseas = await c.evaluate(() => fetch("/api/state").then((r) => r.json()).then((s) => ({ c: s.classOf, p: s.pickedIn })));
+  check("any contest entry gives the Redshirt class; an empty one does not", ["cAw", "cAn", "cBw", "cBk"].every((k) => cseas.c[k] === 2026) && !cseas.c.cNo && !cseas.c.cNoAw, JSON.stringify(cseas.c));
+  check("a contest only picker stays off the season table", !["cAw", "cAn", "cBw", "cBk"].some((k) => cseas.p.includes(k)));
+  for (const t of ["award_picks", "an_picks", "bowl_picks", "bracket_picks"]) await pg.query(`delete from ${t} where player_id like 'c%' and length(player_id) < 6`);
+  await pg.query(`insert into bracket_picks (player_id, season, data) values ($1, 2026, '{"picks":{"f1":8}}'::jsonb) on conflict (player_id, season) do nothing`, [mid2]);
   const early = await adm({ action: "startOver", id: mid2 });
   check("Start over needs a removed picker", !early.ok && /Remove the picker first/.test(early.error), JSON.stringify(early));
   await adm({ action: "setRemoved", id: mid2, removed: true });
@@ -1723,6 +1731,7 @@ function sampleStats(){if(sampleStats.D)return sampleStats.D;let seed=11;const r
   const rows = async (t) => (await pg.query(`select count(*)::int n from ${t} where player_id = $1`, [mid2])).rows[0].n;
   const pl = (await pg.query("select name, setup_done, removed from players where id = $1", [mid2])).rows[0];
   check("Start over wipes picks, history, and engagement", (await rows("picks")) === 0 && (await rows("pick_history")) === 0 && (await rows("engage")) === 0);
+  check("Start over wipes contest entries, so the class badge goes too", (await rows("award_picks")) + (await rows("an_picks")) + (await rows("bowl_picks")) + (await rows("bracket_picks")) === 0);
   check("Start over clears the profile and restores the picker", pl.name === "" && !pl.setup_done && !pl.removed, JSON.stringify(pl));
   await m.reload(); await m.waitForSelector("#loginForm:not([hidden])");
   check("Start over signs the picker out", await m.isVisible("#loginForm"));

@@ -3,7 +3,7 @@ import bcrypt from "bcryptjs";
 import { q, one, addLog, setKv, getKv } from "../lib/db.js";
 import { parseRedditText } from "../lib/polls.js";
 import { readBody, send, fail, currentPlayer, digits, newPin, newId } from "../lib/http.js";
-import { getConfig, validateWeek, effectiveStatus, getWeek, putWeek, saveDraft, snapshotRankings, checkSheet, saveNote } from "../lib/league.js";
+import { getConfig, validateWeek, effectiveStatus, getWeek, putWeek, saveDraft, snapshotRankings, checkSheet, saveNote, CONTEST_TABLES } from "../lib/league.js";
 import { runJob, dismissFlag, clearLiveFlags, liveCfg, LIVE_LIMITS, JOB_NAMES, testBackups, pollCheck, withJobLock } from "../lib/auto.js";
 import { captureRobo } from "../lib/robo.js";
 import { AW_LIST, AW_TB_MAX, awardCfg, awardLock, saveAwardChamps } from "../lib/awards.js";
@@ -79,6 +79,7 @@ async function act(res, me, b) {
         const who = label(p);
         await q("delete from picks where player_id = $1", [p.id]);
         await q("delete from pick_history where player_id = $1", [p.id]);
+        for (const t of CONTEST_TABLES) await q(`delete from ${t} where player_id = $1`, [p.id]); // contest entries carry the class badge too
         await q("delete from engage where player_id = $1", [p.id]);
         await q("update players set name = '', emoji = '', c1 = '', c2 = '', setup_done = false, removed = false, session_v = session_v + 1, fail_count = 0, locked_until = null, lockouts = 0 where id = $1", [p.id]);
         await addLog(BY, "Started a picker over", who);
