@@ -1045,7 +1045,7 @@ svg.trend .dot{fill:#d64032;stroke:var(--ink);stroke-width:1}
     <a href="#bowls" data-v="bowls" id="bowlsTab" hidden>Bowl Pick 'Em</a>
     <a href="#playoffs" data-v="playoffs" id="poTab">Playoff Bracket</a>
     <a href="#standings" data-v="standings">Standings</a>
-    <a href="#recap" data-v="recap">Recap</a>
+    <a href="#recap" data-v="recap" id="rcTab">Recap</a>
     <a href="#survivor" data-v="survivor" id="svTab">Survivor</a>
     <a href="#players" data-v="players">Pickers</a>
     <a href="#rankings" data-v="rankings">Teams</a>
@@ -1411,7 +1411,7 @@ function applyState(S){
   Object.assign(state,{db:true,user:{profiles:async ids=>{const o={};ids.forEach(id=>o[id]={name:names[id]||""});return o}},
     uid:S.me.id,isOwner:!!S.me.isCommish,canWrite:true,names,config:S.config,weeks:S.weeks,reveals:S.reveals,roster:S.roster,pickedIn:S.pickedIn||[],classOf:S.classOf||{},
     myPicks:S.myPicks,rankings:S.rankings,history:S.history||{},log:S.log||[],logins:S.logins||null,sheetCount:S.sheetCount||{},sheetStatus:S.sheetStatus||{},engage:S.engage||null,auto:S.auto||null,upcoming:S.upcoming||null,preview:S.preview||null,sheetsIn:S.sheetsIn||[],awards:S.awards||null,bracket:S.bracket||null,armynavy:S.armynavy||null,bowls:S.bowls||null,gmCards:S.gmCards||[],groupme:S.groupme||{posted:{}}});
-  $("#commishTab").hidden=!state.isOwner;$("#svTab").hidden=svHidden();$("#bowlsTab").hidden=!state.bowls||bwHidden();$("#anTab").hidden=!state.armynavy||anHidden();$("#awTab").hidden=!state.awards||awHidden();$("#poTab").hidden=!!state.bracket&&bkHidden();$("#gmTab").hidden=!state.isOwner;$("#demoTab").hidden=!state.isOwner;requestAnimationFrame(tabsEdge);
+  $("#commishTab").hidden=!state.isOwner;$("#svTab").hidden=svHidden();$("#bowlsTab").hidden=!state.bowls||bwHidden();$("#anTab").hidden=!state.armynavy||anHidden();$("#awTab").hidden=!state.awards||awHidden();$("#poTab").hidden=!!state.bracket&&bkHidden();$("#gmTab").hidden=!state.isOwner;$("#demoTab").hidden=!state.isOwner;psTabs();requestAnimationFrame(tabsEdge);
   syncDraft();
 }
 async function refresh(quiet){
@@ -1725,7 +1725,7 @@ function tabsIntoView(){const n=document.querySelector("nav.tabs"),a=n&&n.queryS
   if(n.scrollWidth>n.clientWidth){const l=a.offsetLeft-n.offsetLeft,r=l+a.offsetWidth;if(l<n.scrollLeft+44||r>n.scrollLeft+n.clientWidth-44)n.scrollLeft=Math.max(0,l-(n.clientWidth-a.offsetWidth)/2)}tabsEdge()}
 document.addEventListener("scroll",e=>{if(e.target&&e.target.matches&&e.target.matches("nav.tabs"))tabsEdge()},true);
 window.addEventListener("resize",tabsEdge);
-function route(){let v=(location.hash||"#picks").slice(1);if(!VIEWS.includes(v))v="picks";if((v==="commish"||v==="groupme"||v==="demo")&&!state.isOwner)v="picks";if(v==="bowls"&&(!state.bowls||bwHidden()))v="picks";if(v==="armynavy"&&(!state.armynavy||anHidden()))v="picks";if(v==="awards"&&(!state.awards||awHidden()))v="picks";if(v==="playoffs"&&state.bracket&&bkHidden())v="picks";if(v==="survivor"&&svHidden())v="picks";if(v==="scoreboard"&&state.db&&!boardOn())v="picks";state.view=v;engNote(v);
+function route(){let v=(location.hash||"#picks").slice(1);if(!VIEWS.includes(v))v="picks";if((v==="commish"||v==="groupme"||v==="demo")&&!state.isOwner)v="picks";if(v==="bowls"&&(!state.bowls||bwHidden()))v="picks";if(v==="armynavy"&&(!state.armynavy||anHidden()))v="picks";if(v==="awards"&&(!state.awards||awHidden()))v="picks";if(v==="playoffs"&&state.bracket&&bkHidden())v="picks";if(v==="survivor"&&svHidden())v="picks";if(v==="scoreboard"&&state.db&&!boardOn())v="picks";if(v==="picks"&&psOn())v=psHome();state.view=v;engNote(v);
   document.querySelectorAll("nav.tabs a").forEach(a=>{if(a.dataset.v===v)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
   tabsIntoView();
   VIEWS.forEach(k=>$("#v-"+k).hidden=k!==v);render();if(state.toTop){state.toTop=false;scrollTo(0,0)}}
@@ -1810,16 +1810,28 @@ function survivorStart(){return state.config&&state.config.survivorStart}
 function survWeekTime(wid){const w=state.weeks[wid];const d=w&&(w.origDeadline||w.deadline);return d?Date.parse(d):NaN}
 /* Survivor is over for the season once every run has ended (Dec 6, Benton: hide it from pickers, no more runs this year). */
 function survOver(now=NOW()){const R=survRuns();return R.length>0&&R.every(r=>r.to&&Date.parse(r.to)<=now)}
+/* Postseason tab bar (Dec 18, Benton): once the season is final and a bracket or bowl contest is still up, Picks, Award Watch,
+   Army-Navy, Recap, and Survivor leave the tab bar for everyone, the commissioner too, and the order is Playoff Bracket,
+   Bowl Pick 'Em, Standings. The site opens on the bracket. Award Watch and Army-Navy wait until their winner is in.
+   Recap (and the commissioner's hidden tabs) still open from a link. It all reverts when the contests end or a new season starts. */
+const psHome=()=>state.bracket&&!doneAt(state.bracket,BK_TITLE)?"playoffs":state.bowls&&!doneAt(state.bowls,bwLast())?"bowls":"";
+const psOn=()=>!!(state.db&&offSeason()&&psHome());
+const champIn=C=>!C||((C.champs||{})[C.season]||[]).length>0;
+function psTabs(){const on=psOn(),b=$("#bowlsTab"),p=$("#poTab");$("#picksTab").hidden=on;$("#rcTab").hidden=on;
+  if(on){$("#svTab").hidden=true;if(champIn(state.awards))$("#awTab").hidden=true;if(champIn(state.armynavy))$("#anTab").hidden=true}
+  if(on!==(p.nextElementSibling===b))p.parentNode.insertBefore(on?p:b,on?b:p)}
 const svHidden=()=>!state.isOwner&&survOver();
 /* Done contests (Dec 12, Benton: "hidden again starting Monday"): once a postseason contest has its winner, its tab stays up
    through that weekend, then hides from pickers at 12 AM CT the Monday after its last game. The commissioner keeps it.
    The Picks Postseason Contests row stays as the record (winner named), with no link once the tab hides. */
 function monAfter(iso){const ms=Date.parse(iso);if(!Number.isFinite(ms))return Infinity;const p=gmCtP(ms),dow=new Date(Date.UTC(p.y,p.m-1,p.d)).getUTCDay();return gmAt(ms,(8-dow)%7||7,0,0)}
-const doneHide=(C,lastIso)=>!state.isOwner&&!!C&&((C.champs||{})[C.season]||[]).length>0&&NOW()>=monAfter(lastIso);
-const BK_TITLE="2027-01-25T18:00:00Z"; window.tpHide={monAfter,doneHide}; /* title game day (Mon, Jan 25); only the date counts */
+const doneAt=(C,lastIso)=>!!C&&((C.champs||{})[C.season]||[]).length>0&&NOW()>=monAfter(lastIso);
+const doneHide=(C,lastIso)=>!state.isOwner&&doneAt(C,lastIso);
+const BK_TITLE="2027-01-25T18:00:00Z"; window.tpHide={monAfter,doneHide,psOn,psTabs,route}; /* title game day (Mon, Jan 25); only the date counts */
 const awHidden=()=>doneHide(state.awards,AW_TV.heis.at);
 const anHidden=()=>doneHide(state.armynavy,state.armynavy&&state.armynavy.kick);
-const bwHidden=()=>{const B=state.bowls;return doneHide(B,B&&B.games&&B.games.length?B.games.map(g=>g.kick).sort().pop():null)};
+const bwLast=()=>{const B=state.bowls;return B&&B.games&&B.games.length?B.games.map(g=>g.kick).sort().pop():null};
+const bwHidden=()=>doneHide(state.bowls,bwLast());
 const bkHidden=()=>doneHide(state.bracket,BK_TITLE);
 function survRuns(){const c=state.config||{};const r=Array.isArray(c.survivorRuns)&&c.survivorRuns.length?c.survivorRuns:null;return r||[{n:1,from:null,to:c.survivorEnd||null,rule:"team"}]}
 function survRunRaw(wid){const s=survivorStart();if(!s||!wid||wid<s)return null;const t=survWeekTime(wid);if(!Number.isFinite(t))return null;return survRuns().find(r=>(!r.from||t>=Date.parse(r.from))&&(!r.to||t<Date.parse(r.to)))||null}
@@ -2892,11 +2904,11 @@ const GO_TILES=[
   ["playoffs","\u{1F3C8}","Playoff Bracket","Call your bracket","Pick the ship"],
   ["rules","\u{1F4D6}","Rules","Read the rulebook","Before you argue"],
   ["profile","⚙️","Settings","Suit up","Your look, theme, and PIN"]];
-function goTiles(cur){return `<h2 class="gohead">Around the league</h2><nav class="gotiles" aria-label="Other tabs">${GO_TILES.filter(t=>t[0]!==cur&&!(t[0]==="survivor"&&svHidden())).map(([v,ic,tab,head,sub])=>`<a class="gotile" href="#${v}"><span class="goic" aria-hidden="true">${ic}</span><span><b>${tab}</b><strong>${head}</strong><small>${sub}</small></span></a>`).join("")}</nav>`}
+function goTiles(cur){return `<h2 class="gohead">Around the league</h2><nav class="gotiles" aria-label="Other tabs">${GO_TILES.filter(t=>t[0]!==cur&&!(t[0]==="survivor"&&svHidden())&&!(psOn()&&["picks","recap","survivor"].includes(t[0]))).map(([v,ic,tab,head,sub])=>`<a class="gotile" href="#${v}"><span class="goic" aria-hidden="true">${ic}</span><span><b>${tab}</b><strong>${head}</strong><small>${sub}</small></span></a>`).join("")}</nav>`}
 /* render() runs on every poll, so the footer only redraws when the tab changes. */
 /* Tiles on every standing tab (back Nov 18, Benton; Picks only from Nov 12, V10). Never on Commish, GroupMe, Demo, Scoreboard,
    or the contest tabs (Awards, Bowl Blitz, Army-Navy), and no tile links to them. Each tab lists the other 8. */
-function goFoot(){const el=$("#goFoot"),v=state.db?state.view:"";if(el.dataset.v===v)return;el.dataset.v=v;el.innerHTML=GO_TILES.some(t=>t[0]===v)?goTiles(v):""}
+function goFoot(){const el=$("#goFoot"),v=state.db?state.view:"";const k=v+(psOn()?"+ps":"");if(el.dataset.v===k)return;el.dataset.v=k;el.innerHTML=GO_TILES.some(t=>t[0]===v)?goTiles(v):""}
 /* Red with unsaved changes, green once a sheet is saved, plain when there is nothing to save yet. */
 function saveBtnH(){const saved=!state.dirty&&(state.sheetsIn||[]).includes(state.uid);return `<button class="btn primary${state.dirty?" unsaved":saved?" saved":""}" id="saveBtn" ${state.dirty?"":"disabled"}>${saved?"Saved":"Save picks"}</button>`}
 /* A rookie has no saved pick on any sheet yet. Until the first save, Picks leads with a plain step list. */

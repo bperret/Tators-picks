@@ -1044,6 +1044,19 @@ function sampleStats(){if(sampleStats.D)return sampleStats.D;let seed=11;const r
       const cv = document.createElement("canvas"); out.gmH = Math.ceil(window.tpGM.gmDraw(cv.getContext("2d"), M, 0)); out.gmMax = window.tpGM.GM_MAXH; }
     { const R = window.tpRecap; out.off = R.offSeason(); const f = document.createRange().createContextualFragment(R.offPanel()); out.offTxt = f.textContent; out.offPod = f.querySelectorAll(".offpod li").length;
       renderPicks(); out.offPicks = !!document.querySelector("#v-picks .offhero") && !document.querySelector("#v-picks .game"); }
+    // Postseason tab bar (1.79): bracket, bowls, standings first; Picks, Recap, Survivor, and finished contests leave.
+    { const H = window.tpHide, was = { b: state.bracket, w: state.bowls, a: state.awards, n: state.armynavy, o: state.isOwner, h: location.hash };
+      const tabs = () => [...document.querySelectorAll("nav.tabs a")].filter((x) => !x.hidden).map((x) => x.dataset.v);
+      const C = (done) => ({ season: 2026, champs: done ? { 2026: ["a"] } : {}, res: {}, lock: new Date(0).toISOString() });
+      state.bracket = { ...C(false), lock: new Date(Date.now() + 36e5).toISOString(), open: true, field: ["Georgia", "Utah", "Notre Dame", "Wake Forest", "Texas", "Tennessee", "Miami", "BYU", "Indiana", "Texas Tech", "Iowa", "Boise State"], mine: { picks: {} }, n: 0, tbMax: 200 };
+      state.bowls = { ...C(false), open: false, picks: 10, tbMax: 200, games: [], tbId: null, mine: { sel: {} }, n: 0, sheets: {}, bot: null };
+      document.querySelector("#bowlsTab").hidden = false;
+      state.awards = null; state.armynavy = null; state.isOwner = true; H.psTabs(); out.psOwner = tabs(); state.isOwner = was.o; H.psTabs(); out.ps = tabs();
+      history.replaceState(null, "", "#picks"); H.route(); out.psHome = state.view; out.psTiles = [...document.querySelectorAll("#goFoot .gotile")].map((x) => x.getAttribute("href"));
+      history.replaceState(null, "", "#recap"); H.route(); out.psRecap = state.view;
+
+      state.bracket = null; state.bowls = null; H.psTabs(); out.psOff = tabs(); out.psOrder = [...document.querySelectorAll("nav.tabs a")].map((x) => x.id).filter((x) => /bowls|po/.test(x)).join();
+      Object.assign(state, { bracket: was.b, bowls: was.w, awards: was.a, armynavy: was.n }); document.querySelector("#bowlsTab").hidden = !was.w; H.psTabs(); history.replaceState(null, "", was.h || "#picks"); H.route(); }
     out.ironSeason = ironSeasons(realStats(), "c");
     state.reveals["2026-w21"].players.late = { sel: all("home"), tb: 1 }; state.names.late = "Lou Vee";
     const lateD = realStats(); out.ironLate = ironOf(lateD, "late", 2026); out.ironLateSeason = ironSeasons(lateD, "late");
@@ -1084,6 +1097,9 @@ function sampleStats(){if(sampleStats.D)return sampleStats.D;let seed=11;const r
   check("Your week has record, best pick, worst beat, and rank move", race.yw.w === 1 && race.yw.l === 3 && race.yw.best === "x3" && race.yw.was != null && race.yw.now != null && !!race.yw.worst, JSON.stringify(race.yw));
   check("Your week shows up to two personal facts, picked from the pool", race.facts.length === 2 && race.factRows === 2 && race.allFacts.includes("wolf") && race.allFacts.includes("crowd") && race.allFacts.includes("rival") && /Lone wolf/.test(race.facts[0]), JSON.stringify([race.facts, race.allFacts]));
   check("the season finale crowns a champion once Conference Champion Week is final, and not before", !!race.champ && race.champ.ids.length >= 1 && race.champ.rk === null && race.champ.pod >= 1, JSON.stringify(race.champ));
+  check("in the postseason the tabs lead with Playoff Bracket, Bowl Pick 'Em, Standings, for pickers and the commissioner", race.ps.slice(0, 3).join() === "playoffs,bowls,standings" && race.psOwner.slice(0, 3).join() === "playoffs,bowls,standings" && ![...race.ps, ...race.psOwner].some((x) => ["picks", "recap", "survivor", "awards", "armynavy"].includes(x)), race.ps.join() + " | " + race.psOwner.join());
+  check("in the postseason the site opens on the bracket, no tile links to a hidden tab, and a Recap link still works", race.psHome === "playoffs" && race.psTiles.length > 0 && !race.psTiles.some((x) => /picks|recap|survivor/.test(x)) && race.psRecap === "recap", race.psHome + " " + race.psTiles.join());
+  check("with no contest left, Picks and Recap come back and the tab order resets", race.psOff.includes("picks") && race.psOff.includes("recap") && race.psOrder === "bowlsTab,poTab", race.psOff.join());
   check("once the season is over, Picks shows the final podium, a note for next year, and no sheet", race.off && race.offPicks && race.offPod === 3 && /That's A Wrap On 2026/.test(race.offTxt) && /Final Standings · Season Recap/.test(race.offTxt) && /🥇/.test(race.offTxt) && /In 2027 the stakes are real/.test(race.offTxt) && /enters 2027 as the champ to beat/.test(race.offTxt), race.offTxt);
   check("the finale Recap leads with the champion and folds the week closed", race.champFirst && /Season Champion/.test(race.champHero) && race.weekFold && /Final standings/.test(race.champText) && !/undefined|NaN/.test(race.champText), race.champHero);
   check("the finale GroupMe card crowns the champ and fits an iPhone screen", /champion/.test(race.gm.title) && race.gm.champ && race.gm.champ.name && race.gmH <= race.gmMax && !race.gm.rows.includes("Hot week") && !/undefined|NaN/.test(JSON.stringify(race.gm)), JSON.stringify([race.gm, race.gmH]));

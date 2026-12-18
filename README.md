@@ -17,7 +17,7 @@ The commissioner's legal team reviews the league's structure, buy-ins, and payou
   * Army-Navy (`lib/armynavy.js`, `an_picks`): predict the halftime and final score, straight up. The commissioner enters both scores.
   * Bowl Pick 'Em (`lib/bowls.js`, `bowl_picks`): 10 bowls against the spread with a field goal. The bowls job pulls finals from ESPN.
   * Playoff Bracket (`lib/bracket.js`, `bracket_picks`): the full CFP bracket. The commissioner enters each winner.
-* Postseason rhythm, every season: a contest's tab shows from the day it opens through its results, then hides from pickers at 12 AM CT the Monday after its last game once its winner is in. The commissioner keeps every tab, and the off-season Picks page keeps each winner as the record.
+* Postseason rhythm, every season: a contest's tab shows from the day it opens through its results, then hides from pickers at 12 AM CT the Monday after its last game once its winner is in. Once the season is final, and until the bracket and bowls end, Picks, Recap, Survivor, and finished contests leave the tab bar for everyone, the tabs lead with Playoff Bracket, Bowl Pick 'Em, and Standings, and the site opens on the bracket. After that, the off-season Picks page returns with each winner as the record.
 * 2026 is a free test season. The 2027 plan (24 team CFP, Rivalry Week finale, payouts, dates) is in the Idea tracker in `CLAUDE.md`.
 
 ## Setup
