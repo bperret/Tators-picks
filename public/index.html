@@ -40,6 +40,7 @@
 .bt:disabled{cursor:default}.bt.on.hit{background:#2e8b4f;color:#fff;box-shadow:0 0 0 2px #2e8b4f}.bt.on.miss{background:#b3261e;color:#fff;box-shadow:0 0 0 2px #b3261e}.bt.on.miss .nm{text-decoration:line-through}
 .bt.on.dead{background:#6b7280;color:#fff;box-shadow:0 0 0 2px #6b7280}.bt.on.dead .nm{text-decoration:line-through}.bt.on.hit .sd,.bt.on.miss .sd,.bt.on.dead .sd,.bt.on.hit i,.bt.on.miss i,.bt.on.dead i{color:#fff}
 .bkres{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 0;border-top:1px solid var(--line)}.bkres>.note:first-child{width:4.5em}.bkres .btn.on{background:var(--flag);color:var(--flag-ink)}
+.bt.real{background:#dbeafe;color:#12305c;box-shadow:0 0 0 2px #2563eb;opacity:1}.bt.real .sd,.bt.real i{color:#12305c}.had{display:block;font-style:normal;font-size:.74rem;line-height:1.15;font-weight:600;letter-spacing:0;text-transform:none;white-space:normal}.bt.tbd:has(.had){flex-direction:column;gap:2px}.bt.tbd .had{color:var(--chalk)}.brkchamp .had{color:#c9b56a}
 .bkdead{text-decoration:line-through;color:var(--muted)}.pill.bkoutp{background:#6b7280;color:#fff}
 .bt.tbd{display:flex;align-items:center;justify-content:center;cursor:default;background:rgba(0,0,0,.2);border:1.5px dashed rgba(244,246,242,.55);color:var(--chalk);font-family:var(--cond);font-size:.86rem;letter-spacing:.02em;box-shadow:none}
 .bt:not(.tbd):hover{filter:brightness(.97)}
@@ -3619,14 +3620,21 @@ function bkBanner(){const K=BKD();if(!K||!bkOpen())return "";const m=bkMine(),n=
   return `<a class="awban${bkDone()?"":" due"}" href="#playoffs"><span aria-hidden="true">🏈</span><span>${t}</span><span aria-hidden="true">›</span></a>`}
 function brkHolder(v){return typeof v==="number"?`${v}`:v[0]==="f"?(()=>{const g=BRK.find(x=>x.id===v);return `${g.a} v ${g.b} winner`})():v[0]==="q"?"Quarterfinal winner":"Semifinal winner"}
 /* B: {picks, res, lock (read only), out (seeds knocked out)}. */
-function brkSlot(F,B,g,v){const seed=brkSide(v,B.picks);if(!seed)return `<div class="bt tbd">${esc(brkHolder(v))}</div>`;
+/* After the lock a later round shows the real matchup: the team that won the feeder game in blue (.real) when the pick was wrong,
+   or an open spot when the picked team is out and that game is not played. "Picked X" keeps the old pick on view. */
+function brkSlot(F,B,g,v){const mine=brkSide(v,B.picks),real=typeof v==="string"&&B.lock?(B.res||{})[v]||null:null;
+  const gone=mine&&typeof v==="string"&&B.lock&&mine!==real&&(real||(B.out&&B.out.has(mine)));
+  const had=gone?`<i class="had">${B.picks[g.id]===mine?"Picked to win":"Picked"} <s>${esc((F.seeds[mine-1]||{}).team||"")}</s></i>`:"";
+  if(gone&&!real)return `<div class="bt tbd">${esc(brkHolder(v))}${had}</div>`;
+  const seed=real||mine;if(!seed)return `<div class="bt tbd">${esc(brkHolder(v))}</div>`;
   const t=F.seeds[seed-1];if(!t)return `<div class="bt tbd">Seed ${seed} open</div>`;
   const L=teamLook(t.team),pick=B.picks[g.id],on=pick===seed,off=!!pick&&!on,other=brkSide(v===g.a?g.b:g.a,B.picks),res=(B.res||{})[g.id];
   const tag=g.r===0&&other&&seed<other?"<i>Home</i>":g.r===1&&typeof v==="number"?"<i>Bye</i>":"";
+  if((real&&real!==mine)||(B.lock&&res===seed&&!on))return `<button type="button" class="bt real" data-bg="${g.id}" data-bs="${seed}" aria-pressed="false" disabled style="--tc:${esc(L.c1)}"><b class="sd">${seed}</b>${tChip(t.team)}<span class="nm">${esc(t.team)}${tag}${had}</span></button>`;
   const st=on&&res?(res===seed?" hit":" miss"):on&&B.out&&B.out.has(seed)?" dead":"";
   return `<button type="button" class="bt${on?" on":""}${off?" off":""}${st}" data-bg="${g.id}" data-bs="${seed}" aria-pressed="${on}"${B.lock?" disabled":""} style="--tc:${esc(L.c1)}"><b class="sd">${seed}</b>${tChip(t.team)}<span class="nm">${esc(t.team)}${tag}</span></button>`}
-function brkGame(F,B,id,stub){const g=BRK.find(x=>x.id===id);const champ=id==="t"&&B.picks.t?F.seeds[B.picks.t-1]:null;
-  return `<div class="brkgame${stub?" stub":""}">${brkSlot(F,B,g,g.a)}${brkSlot(F,B,g,g.b)}${id==="t"?`<div class="brkchamp"><span>Champion</span><b>${champ?esc(champ.team):"Your pick"}</b></div>`:""}</div>`}
+function brkGame(F,B,id,stub){const g=BRK.find(x=>x.id===id);const cs=id==="t"&&B.picks.t,champ=cs?F.seeds[cs-1]:null,won=id==="t"&&B.lock&&(B.res||{}).t?F.seeds[B.res.t-1]:null,cOut=champ&&B.lock&&B.out&&B.out.has(cs);
+  return `<div class="brkgame${stub?" stub":""}">${brkSlot(F,B,g,g.a)}${brkSlot(F,B,g,g.b)}${id==="t"?`<div class="brkchamp"><span>Champion</span><b>${won?esc(won.team):champ?(cOut?`<s>${esc(champ.team)}</s>`:esc(champ.team)):"Your pick"}</b>${won&&champ&&won!==champ?`<i class="had">Picked <s>${esc(champ.team)}</s></i>`:""}</div>`:""}</div>`}
 const brkHead=r=>{const R=BRKR[r];return `<div class="brkcolh">${R.t}<span>${R.d} · <b>${R.p} pt${R.p>1?"s":""}</b></span></div>`};
 const brkCol=(r,body,rev)=>`<div class="brkcol${rev?" brkrev":""}" data-brkr="${r}">${brkHead(r)}<div class="brkbody">${body}</div></div>`;
 const brkPairOf=(F,B,ids,join,stub)=>`<div class="brkpair${join?" join":""}">${ids.map(id=>brkGame(F,B,id,stub)).join("")}</div>`;
@@ -3661,7 +3669,7 @@ function renderBracket(force){const el=$("#v-playoffs"),ae=document.activeElemen
   const who=!open&&ids.length?`<div class="bar"><label class="note">Bracket <select id="bkWho">${[state.uid,...ids.filter(p=>p!==state.uid)].filter(p=>(K.picks||{})[p]).map(p=>`<option value="${esc(p)}"${p===(view||state.uid)?" selected":""}>${esc(p===state.uid?"Mine":nm(p))}</option>`).join("")}</select></label></div>`:"";
   const head=`<div class="brktop"><h2>Playoff Bracket</h2><span class="brkproto">${pill}</span></div>`;
   const intro=open?`<p class="note"><b>The ${esc(K.season)} field is set.</b> Pick the winner of all 11 games and the title game total. Your bracket saves as you tap, and you can change it until the lock. Nobody sees anyone else's bracket until then.</p><p class="note" style="margin-top:6px">${K.n} picker${K.n===1?"":"s"} in so far.</p>`
-    :`<p class="note">Locked ${esc(kickD(K.lock))}. Every bracket is public now. Green is a right pick, red a wrong one, and gray a team already knocked out.</p>`;
+    :`<p class="note">Locked ${esc(kickD(K.lock))}. Every bracket is public now. Green is a right pick, red a wrong one, and blue the team that really advanced when the pick was wrong. A crossed out name is the pick that is out.</p>`;
   const entered=state.isOwner&&open&&K.entered?`<p class="note" style="margin-top:6px"><b>In so far (commissioner only):</b> ${Object.entries(K.entered).map(([p,n])=>`${esc(nm(p))} ${n>=12?"✓":`${n} of 12`}`).join(", ")||"none yet"}.</p>`:"";
   el.innerHTML=`<div class="panel">${head}${intro}${entered}${who}</div>
     <div class="brkrounds" aria-label="Rounds">${rounds}</div>${brkTrees(F,B)}
@@ -3690,7 +3698,7 @@ document.addEventListener("click",async e=>{if(state.view!=="playoffs"||!BKD())r
 document.addEventListener("input",e=>{if(e.target.id!=="brkTb"||!bkOpen())return;const v=e.target.value.replace(/\D/g,"").slice(0,3);const n=v===""?null:Math.min(Number(v),BKD().tbMax);
   const m={...bkMine()};if(n==null)delete m.tb;else m.tb=n;state.bkMine=m;const s=$("#brkMade");if(s)s.textContent=`${Object.keys(m.picks||{}).length} of 11 picked${n!=null?", tiebreaker in":""}.`;bkSave()});
 document.addEventListener("change",e=>{if(e.target.id!=="bkWho")return;state.bkView=e.target.value===state.uid?null:e.target.value;e.target.blur();renderBracket(true)});
-window.tpBracket={cfpField,brkPick,brkSwapTeams,bkScore,bkMax,bkRank,bkOut,bkBanner,bkOpen,bkDone};
+window.tpBracket={brkTrees,cfpField,brkPick,brkSwapTeams,bkScore,bkMax,bkRank,bkOut,bkBanner,bkOpen,bkDone};
 
 
 /* ---------- rival, what you need, your week ---------- */
