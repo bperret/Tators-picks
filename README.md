@@ -76,3 +76,12 @@ SETUP_CODE=LOCALCODE npm test
 ```
 
 `dev/auto-test.mjs` runs a full automated week against saved ESPN-shaped responses. `dev/test.mjs` runs the site on an in-memory Postgres and drives it in a headless browser.
+
+### App Checks
+
+How to work on any app is in the App Roster's [Working Rules](https://claude.ai/artifact/MoJ2Mh1nVe2FQgY1GtHzTu#sheet-sht_8mncjj2z5r.0). Unique to this app:
+
+* **Run:** `SETUP_CODE=LOCALCODE npm test` before every push. All must pass.
+* **Test as:** a picker and the commissioner, who has more tabs, both before and after the lock. Check phone and desktop widths.
+* **Broke before:** the commissioner's first tabs were cut off on desktop (1.47.1). A new GroupMe card failed with "Unknown post" because the server did not know its type (1.54.1).
+* **Not checked:** the live site. Tests use saved data, so look at the site after a deploy. Nothing blocks a push when tests fail; running them is a rule, not a gate.
