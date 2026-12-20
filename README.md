@@ -82,6 +82,7 @@ SETUP_CODE=LOCALCODE npm test
 How to work on any app is in the App Roster's [Working Rules](https://claude.ai/artifact/MoJ2Mh1nVe2FQgY1GtHzTu#sheet-sht_8mncjj2z5r.0). Unique to this app:
 
 * **Run:** `SETUP_CODE=LOCALCODE npm test` before every push. All must pass.
+* **Blocks a bad deploy:** Vercel runs `node dev/gate.mjs` (script syntax and the 199 automation tests). A failure stops the deploy and the old version stays live.
 * **Test as:** a picker and the commissioner, who has more tabs, both before and after the lock. Check phone and desktop widths.
 * **Broke before:** the commissioner's first tabs were cut off on desktop (1.47.1). A new GroupMe card failed with "Unknown post" because the server did not know its type (1.54.1).
-* **Not checked:** the live site. Tests use saved data, so look at the site after a deploy. Nothing blocks a push when tests fail; running them is a rule, not a gate.
+* **Not checked:** the live site. Tests use saved data, so look at the site after a deploy. The browser tests (`dev/test.mjs`) do not run on Vercel, so running them by hand is still a rule, not a gate.
