@@ -2562,7 +2562,7 @@ function gmModel(it){
       if(bkOpen())row("🏈","Playoff bracket",`Locks ${kickD(K.lock)}. ${K.n} in.`,"blue");
       else if(ch.length)row("🏆","Bracket winner",gmAnd(ch),"blue");
       else if(!res){const cnt={},P=Object.values(K.picks||{});P.forEach(d=>{const c=d.picks&&d.picks.t;if(c)cnt[c]=(cnt[c]||0)+1});const tp=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,3);if(tp.length)row("🏈","Most picked champion",tp.map(([sd,n])=>`${K.field[sd-1]}: ${n} of ${P.length}`).join("\n"),"blue")}
-      else{const R=Object.entries(K.picks||{}).filter(([p])=>!removed().includes(p)).map(([pid,d])=>({pid,pts:bkScore(d,K.res||{})})).sort((a,b)=>b.pts-a.pts);let rk=0,pv=null;R.forEach((r,i)=>{if(r.pts!==pv){rk=i+1;pv=r.pts}r.rank=rk});row("🏈",`Playoff bracket · ${res} of 11 in`,top3(R),"blue")}}
+      else{const R=Object.entries(K.picks||{}).filter(([p])=>!removed().includes(p)).map(([pid,d])=>({pid,pts:bkScore(d,K.res||{})})).sort((a,b)=>b.pts-a.pts);let rk=0,pv=null;R.forEach((r,i)=>{if(r.pts!==pv){rk=i+1;pv=r.pts}r.rank=rk});row("🏈",`Playoff bracket · ${res} of 11 final`,top3(R),"blue")}}
     M.foot="Bowls and Playoff Bracket tabs in the app 👉";return M}
   if(it.kind==="pf"){const s=GM_PF.season;M.kick=`${s} postseason · Final`;M.title="Postseason champions";M.sub="Every title of the year";M.confetti=true;
     const wc=offCcWid(),C=wc&&champOf(wc);if(C)row("☝️",`${s} season champion`,gmAnd(C.champs.map(x=>x.pid)),"gold");
