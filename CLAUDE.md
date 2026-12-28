@@ -175,6 +175,12 @@ Build order across the tracker. Item details are below; this only sets the order
 
 From the Nov 12 full app review (Benton's calls Nov 12: good ideas, logged as future plans; no go to build yet, timing not set). 62 and 63 shipped Nov 23 (1.59.1, 1.59.2).
 61. Database backup. A copy of the league's data outside Neon, so a bad write or a lost Neon project does not end the records. Today there is no export: Manual backups in Commish only loads slates and rankings. Plan: one export taken by hand now, then a weekly automatic export, and one restore drill into a Neon branch to prove it works. This is the first concrete answer to item 21.
+   - Benton, Dec 28: he wants it. Not built: the "done when" lines below wait for his OK (Working Rules, New Feature).
+     1. A Download backup button in Commish, Setup and one-time tools, saves one file with every table.
+     2. Commissioner only. A picker's login gets a refusal.
+     3. Picks and contest entries that have not locked are left out, and the file says how many, so the commissioner cannot see sides early.
+     4. PIN hashes are left out. Cell numbers stay in, since a restore needs them. The file is private and never goes in this public repo.
+     5. A test loads the file into an empty database and gets the same standings.
 Not tracker items: a second scheduler beside GitHub Actions (review item A4; Benton asked what it means, not decided), and two-factor login on GitHub, Vercel, and Neon (A5; Benton handles it himself).
 
 ### Next season (2027)
@@ -184,7 +190,8 @@ Not tracker items: a second scheduler beside GitHub Actions (review item A4; Ben
 - Rivalry Week badge (Benton, Dec 12): "Bad Blood", mark 🩸. Crossed swords is out because ⚔️ stays USC's team emoji. 🩸 was free in the app on Dec 12. Draw it as an SVG glyph in the `BELT` style so it reads at 16 px. The week itself keeps the name Rivalry Week; its winner earns Bad Blood. Used on the Ring of Honor (58) and the career stat.
 - 2027 payouts (Benton, Dec 12): season 30 / 10 / 5, weekly 1% x 13, Rivalry Week 2%, Army-Navy 1%, Award Watch 1%, Survivor 3.75% x 4 runs, Bowl Pick 'Em 2% (winner only), CFP bracket 14 / 7. Total 100%. Replaces Conference Champion Week 5%, Bowl 5%, CFP 10 / 5. Rules page and calculator still show the old plan; update them with the 2027 build.
 - Dates set later (Benton, Dec 12): every 2027 date waits for next year's published schedules, including the Award Watch lock, the bracket lock, Army-Navy, Bowl Pick 'Em, and Selection Day. Settle them in the 2027 preseason; do not settle them now.
-- Still to settle: whether a Rivalry Week win also counts as a weekly win (lean: its own stat, like Conference Champion Week); Rivalry Week slate days (Friday plus Saturday, or Saturday only); bracket format for 24 teams (lean: one full bracket, scored 1, 2, 4, 8, 16, lock before the Dec 9 first round); Bowl Pick 'Em game count once 2027 bowls are known.
+- Still to settle: whether a Rivalry Week win also counts as a weekly win (lean: its own stat, like Conference Champion Week); Rivalry Week slate days (Friday plus Saturday, or Saturday only); bracket format for 24 teams (lean: one full bracket, lock before the Dec 9 first round; scoring is settled, next line); Bowl Pick 'Em game count once 2027 bowls are known.
+- 2027 bracket scoring (Benton, Dec 28): 1, 2, 3, 4, 5 by round. Replaces the 1, 2, 4, 8, 16 lean. Perfect is 49; a champion with a bye is worth 14 (29%, was 42%). Goes in `BK_PTS` with the 24 team build. The 2026 bracket keeps 1, 2, 4, 8.
 - Code keyed to Conference Champion Week to move to a finale week flag: `confChampSats`, `isConfChampSat`, `ccSlate`, `seasonOver`, `champOf`, drop worst week, the GroupMe day slot, Iron Man. `lib/bracket.js` is built for 12 teams. Remove the coded 2026 award winners (`AW_RES_FILL`) before 2027.
 4. Survivor: ATS, fixed runs. Decided: Survivor stays against the spread in 2026 and 2027. Replaces the two skulls idea, which is dropped.
    - Conference lock stays for 2027 (Benton, Dec 9: "a good rule"). Picking a team burns its conference for the rest of the run; used conferences reset each run. Same rules as 2026 Run 2 (see Architecture, Conference lock).
@@ -298,10 +305,13 @@ Thrown out Dec 12 (Benton): 20 (home screen prompt, web push, accomplishments; i
 Thrown out: 5 (upkeep share). No share of buy-ins, so the whole pot pays out.
 Do not add: daily check ins, points currency, in-app chat, more contests this season beyond Army-Navy (item 31, Benton's call Nov 4). One exception: Award Watch (item 65, Benton, Nov 18; shipped Nov 18, 1.52; Nov 20: returns in 2027 with a 1% prize, a Heisman points tiebreaker, and an Award Watch wins career stat).
 
+Thrown out Dec 28 (Benton, What Else review): anything pickers write in the app (a sealed reason for the field goal and the like), a public casebook of rulings (the Rules page and changelog cover it), a replay of 2026 picks under 2027 rules, a deputy who runs a week, a week with tabs hidden (the engagement page covers it), and partners or pairs (Rivals are enough).
+
 ### Back burner
-Benton will probably never do this.
+Low priority, no timeline. Benton will probably never do 45.
 
 45. Picks grid toggle (Nov 6): after the lock, a toggle on Picks to see one row per picker with every pick as a green or red chip. The per game columns already show who took what, and What you need covers where you differ from the leader. Only if pickers ask.
+72. A real trophy (Benton, Dec 28: "an actual trophy is a good idea"). A physical trophy the season champion holds for the year and passes on.
 
 ## Open items
 - The four old Claude-artifact scheduled tasks are paused and stay paused at Benton's call (Nov 4). They only touched the retired page.
